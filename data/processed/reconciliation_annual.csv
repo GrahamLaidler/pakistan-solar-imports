@@ -1,0 +1,10 @@
+year,value_usd_cn,value_usd_pk,pk_to_cn_value_ratio,value_gap_status,excess_value_usd,shortfall_value_usd,net_weight_kg_cn,source_cn,source_pk,codes_cn,codes_pk,note
+2017,277448936.0,627009492.065,2.2599095210262403,Pakistan above China + freight,321815662.46500003,0.0,0.0,sum of 12 monthly records,annual record,854140,854140,China figure estimated by Comtrade (not reported); includes old combined PV+LED code
+2018,323660293.0,359477049.323,1.1106615704725942,Pakistan above China + freight,3450727.023000002,0.0,81352446.0,sum of 12 monthly records,sum of 12 monthly records,854140,854140,includes old combined PV+LED code
+2019,369488196.0,343659764.1,0.930096733320271,Pakistan below China,0.0,25828431.899999976,112356059.0,sum of 12 monthly records,sum of 12 monthly records,854140,854140,includes old combined PV+LED code
+2020,373073947.0,354488606.91099995,0.9501832271096645,Pakistan below China,0.0,18585340.089000046,117052495.0,sum of 12 monthly records,sum of 12 monthly records,854140,854140,includes old combined PV+LED code
+2021,594182890.0,538196250.357,0.9057754092464695,Pakistan below China,0.0,55986639.64300001,148503919.106,sum of 12 monthly records,sum of 12 monthly records,854140,854140,includes old combined PV+LED code
+2022,872594589.0,615886100.8699999,0.7058101306539272,Pakistan below China,0.0,256708488.1300001,184465540.0,sum of 12 monthly records,sum of 12 monthly records,854143,854140+854143,includes old combined PV+LED code
+2023,1377497303.0,1016080253.5599998,0.7376277625713796,Pakistan below China,0.0,361417049.4400002,379602600.0,sum of 12 monthly records,sum of 12 monthly records,854143,854143,none
+2024,1978913924.0,2191297467.168,1.107323285056637,Pakistan above China + freight,14492150.768000126,0.0,910415200.0,sum of 12 monthly records,sum of 12 monthly records,854143,854143,none
+2025,1610936009.0,1933731745.293,1.200377752120258,Pakistan above China + freight,161702135.3929999,0.0,971822049.0,annual record,sum of 12 monthly records,854143,854143,none

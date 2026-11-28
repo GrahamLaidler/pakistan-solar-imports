@@ -1,0 +1,5 @@
+period_type,period,published_gw,source,url,gw_low,gw_central,gw_high,within_range
+calendar_year,2024,16.6,Renewables First (via Business Recorder / Renewables First news),https://renewablesfirst.org/resources/in-the-news/chinese-solar-panel-imports-to-pakistan-are-soaring-this-year,15.533087905135508,17.258986561261676,18.984885217387845,True
+calendar_year,2024,17.0,"Ember, Global Electricity Review 2025",https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/,15.533087905135508,17.258986561261676,18.984885217387845,True
+fiscal_year,2023,4.9,"Renewables First (FY2023, July 2022 to June 2023, via Business Recorder)",https://www.brecorder.com/news/40418229,4.102498273667259,4.558331415185844,5.014164556704428,True
+fiscal_year,2024,16.0,"Renewables First (FY2024, July 2023 to June 2024, via Business Recorder)",https://www.brecorder.com/news/40418229,14.406226672041024,16.006918524490025,17.607610376939032,True

@@ -1,0 +1,25 @@
+# Secrets
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raw API responses (re-downloadable; kept locally only)
+data/raw/
+
+# Quarto
+/.quarto/
+_site/
+*_cache/
+*_files/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
