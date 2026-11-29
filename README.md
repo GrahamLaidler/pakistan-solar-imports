@@ -68,6 +68,7 @@ The pipeline also compares cumulative shipments with installed-capacity estimate
 - **Installed:** TransitionZero's satellite-based estimate (27.5 GW) and PRIED's survey (33 GW), published October 2025 and compared at June 2025. These cover everything installed, including panels from before 2022.
 - **Gap:** about 11–16 GW on central figures, but anywhere from about 6 to 26 GW allowing for the ranges on both sides.
 - **Before 2022:** Ember's data show about 7 GW more shipped in 2017–2021, so the gap with everything installed is larger still.
+- **Compared with Ember:** for January 2022 to June 2025 this estimate is about 9% higher than Ember's price-based figure (44 against 40 GW). Panels sent to Pakistan are worth slightly less per kilogram than China's exports overall: either Pakistan pays less per watt (price-based figures too low) or its panels are heavier per watt (this estimate too high).
 
 Recorded re-exports are negligible: Pakistan's exports of solar panels to all countries were at most about $1m a year in 2022–2025, under 0.1% of imports ([reexports_annual.csv](data/processed/reexports_annual.csv)). The pipeline warns if recorded re-exports exceed 2% of imports.
 

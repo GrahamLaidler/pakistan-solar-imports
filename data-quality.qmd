@@ -49,9 +49,15 @@ Value per panel is normally about US$60. In some months Pakistan's records imply
 
 The old code combined solar products with LEDs, which are tiny and counted in their billions. Under the new codes, China's LED exports to Pakistan in 2024 were 1.4 billion items worth only about US$3 million.
 
+### Two sharp falls in shipments are real
+
+The checks flag months far below the year before, which can mean incomplete reporting. Two such falls appear: China's exports to Pakistan in September–October 2024 (about US$30 million a month against about US$120 million either side), and Pakistan's imports from November 2025. China's own monthly customs figures, published by Ember, show both, so they reflect real slowdowns in shipments rather than missing records.
+
 ## Latest validation report
 
 Summary of the checks from the most recent run. "Info" records known features of the source data, such as months with no trade in minor product codes.
+
+How to read the details: `PAK->CHN M 854143` means Pakistan's (`PAK`) records of trade with China (`CHN`), imports (`M`; `X` is exports), product code 854143 (solar panels). `W00` is the world, and periods are written year then month, so `202409` is September 2024.
 
 ```{ojs}
 //| echo: false

@@ -20,7 +20,7 @@ website:
   navbar:
     left:
       - href: index.qmd
-        text: Findings
+        text: Summary
       - href: method.qmd
         text: Method
       - href: data-quality.qmd

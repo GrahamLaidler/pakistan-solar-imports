@@ -50,20 +50,20 @@ The calibration also moves more between years than technology change would expla
 
 **3. Cross-check with value.** Dividing China's export value to Pakistan by China's average price per watt gives a second estimate. This is not independent of the first: InfoLink's total cancels out, so the comparison only checks whether panels sent to Pakistan have the same value per kilogram as China's exports overall. They do, within 2–8%. The value-based estimate is lower in every year, which could mean Pakistan buys panels that are cheaper or heavier per watt than average; if so, the weight-based estimates would be slightly too high.
 
-**4. Compare with published estimates.** Each published figure must fall inside our range, otherwise the pipeline raises a warning. Currently all four comparisons pass ([comparison_published.csv](data/processed/comparison_published.csv)). These published figures are also derived from Chinese customs data, so this checks consistency of processing rather than providing independent evidence.
+**4. Compare with published shipment estimates.** Four published estimates of panels shipped to Pakistan are checked against our ranges: Renewables First's 16.6 GW and Ember's 17 GW for 2024, and Renewables First's 4.9 GW and 16 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). Each must fall inside our range, otherwise the pipeline raises a warning; currently all four do ([comparison_published.csv](data/processed/comparison_published.csv)). These figures also come from Chinese customs data, so this checks consistency of processing rather than providing independent evidence.
 
-### How this differs from Ember's export figures
+### How this differs from Ember's export figures {#vs-ember}
 
 Ember's [China solar exports data](https://ember-energy.org/data/china-solar-exports-data) use China's own customs releases rather than UN Comtrade. Ember converts export value to capacity by dividing it by InfoLink's average monthly price per watt ([methodology](https://files.ember-energy.org/public-downloads/ember_china_solar_exports_methodology_v4.pdf)). This project differs in four ways:
 
 - **Weight, not price.** The main estimate uses China's export weight, so it does not depend on Pakistan paying the average world price. Value divided by price is used here only as a cross-check (step 3).
-- **Start year.** China's national 8-digit product codes separate solar cells from LEDs before 2022, so Ember's series starts in 2017. The 6-digit codes in UN Comtrade do not, so estimates here start in 2022.
+- **Start year.** China's national 8-digit product codes separate solar panels and cells from LEDs before 2022, so Ember's series starts in 2017. The 6-digit codes in UN Comtrade do not, so estimates here start in 2022.
 - **Both sides of the trade.** Pakistan's import records are checked against China's export records, to test whether either could be used.
 - **A range.** Each estimate has a ±10% range rather than a single figure.
 
-For 2024 the two agree closely: 17.0 GW (Ember) against 17.3 GW here.
+The two broadly agree, but this estimate is higher: for January 2022 to June 2025, 44 GW here against 40 GW from Ember's data, about 9% more, and 19.7 GW against 16.9 GW for 2025 alone. The difference comes from the conversion. Panels sent to Pakistan are worth slightly less per kilogram than China's exports overall (step 3), so converting by weight gives more watts than converting by value. Either Pakistan pays less per watt than average, so price-based estimates are too low, or its panels are heavier for their power, so this estimate is too high. Customs data can't distinguish the two.
 
-## Comparing shipments with installed capacity
+## Comparing shipments with installed capacity {#installed-comparison}
 
 Shipments are compared with estimates of installed capacity that do not use trade data:
 
@@ -75,15 +75,17 @@ Shipments are compared with estimates of installed capacity that do not use trad
 
 Renewables First's 38 GW combines these with import data, and Ember's 47 GW is cumulative exports from China, so neither is independent of trade data. Sources are listed in [data/reference](https://github.com/GrahamLaidler/pakistan-solar-imports/blob/main/data/reference/installed_capacity_estimates.csv).
 
-Ember's comparison of these estimates is dated June 2025, the end of Pakistan's 2024–25 financial year, and Renewables First's and Ember's own figures refer to that date. TransitionZero and PRIED published their estimates in October 2025 without stating a precise reference date, so they are compared with shipments to June 2025 as well. If they in fact describe later in 2025, more panels would have been shipped by then, and the gap would be larger than shown.
+[Ember's comparison of these estimates](https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/) is dated June 2025, the end of Pakistan's 2024–25 financial year, and Renewables First's and Ember's own figures refer to that date. TransitionZero and PRIED published their estimates in October 2025 without stating a precise reference date, so they are compared with shipments to June 2025 as well. If they in fact describe later in 2025, more panels would have been shipped by then, and the gap would be larger than shown.
 
 To compare at the same date, monthly shipments are summed from January 2022. UN Comtrade has only China's annual total for 2025, so it is spread across months in proportion to Pakistan's monthly import values in UN Comtrade one month later (the shipping lag). This assumes the price per watt was roughly constant within 2025. It puts about three-quarters of 2025's shipments in January–June.
 
-Pakistan's import values fall sharply from late 2025, and the automated checks flag November 2025 to January 2026 as unusually low, which could mean incomplete reporting. As a check, the pipeline also splits the 2025 total by China's own monthly export weights from Chinese customs, as published in [Ember's China solar exports data](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0), whose 2025 total matches UN Comtrade's annual record exactly. China's figures show the same fall, and the two splits give totals to June 2025 within 1% of each other. If they ever differ by more than 5%, the pipeline raises a warning.
+Pakistan's import values fall sharply from late 2025, and the automated checks flag November 2025 to January 2026 as unusually low, which could mean incomplete reporting. As a check, the pipeline also splits the 2025 total by China's own monthly export weights from Chinese customs, as published in [Ember's China solar exports data](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0), whose 2025 total matches UN Comtrade's annual record exactly. China's figures show the same fall, so it reflects a real slowdown rather than missing records, and the two splits give totals to June 2025 within 1% of each other. If they ever differ by more than 5%, the pipeline raises a warning.
+
+The gap with each installed estimate is given as a range, from the lowest shipments minus the highest installed figure to the highest shipments minus the lowest installed figure.
 
 ### Panels shipped before 2022
 
-Before 2022, UN Comtrade's 6-digit code mixes solar cells and panels with LEDs, so this project's estimates start in 2022. China's own 8-digit code separates them, and Ember uses it to estimate panels shipped to Pakistan from 2017, converting value to capacity with average prices per watt. Those figures are used only for context: about 7 GW in 2017–2021. They come from [data/reference/ember_pakistan_panels_monthly.csv](https://github.com/GrahamLaidler/pakistan-solar-imports/blob/main/data/reference/ember_pakistan_panels_monthly.csv), built by `solar_trade.ember` from Ember's published CSV. The gap with each installed estimate is given as a range, from the lowest shipments minus the highest installed figure to the highest shipments minus the lowest installed figure. Panels shipped before 2022 are not included, because modules had no product code of their own then.
+The shipments compared here start in January 2022, because before then UN Comtrade's 6-digit code mixes solar panels and cells with LEDs. China's own 8-digit code separates them, and Ember uses it to estimate panels shipped to Pakistan from 2017, converting value to capacity with average prices per watt. Those figures are used only for context: about 7 GW in 2017–2021 ([Data](data.qmd#downloads)).
 
 The pipeline raises a warning if a trade-independent estimate exceeds the upper end of shipments since 2022, which would mean many panels came from before 2022 or from other countries, or the shipment estimates are too low. It also records the size of the gap whenever shipments exceed an installed estimate.
 
@@ -118,6 +120,13 @@ The shipping lag is estimated by correlating China's monthly exports with Pakist
 Inputs.table(lag, {header: {lag_months: "Lag (months)", n_months: "Months compared", correlation: "Correlation",
   correlation_of_changes: "Correlation of changes"},
   format: {correlation: d => d3.format(".2f")(d), correlation_of_changes: d => d3.format(".2f")(d)}, layout: "auto"})
+```
+
+```{ojs}
+//| echo: false
+lagBest = lag.find(d => d.lag_months === 1)
+lagOther = lag.filter(d => d.lag_months !== 1)
+html`<p>A one-month lag fits best: month-to-month changes in China's exports are matched by changes in Pakistan's imports a month later (correlation ${d3.format(".2f")(lagBest.correlation_of_changes)}), but not at other lags (${d3.format(".2f")(d3.min(lagOther, d => d.correlation_of_changes))} to ${d3.format(".2f")(d3.max(lagOther, d => d.correlation_of_changes))}). This is consistent with the time ships take from China to Pakistan.</p>`
 ```
 
 ## Limitations {#limitations}
