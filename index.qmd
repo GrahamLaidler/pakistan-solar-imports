@@ -1,0 +1,185 @@
+---
+title: "How much solar has Pakistan imported from China?"
+subtitle: "Reconciling two countries' trade records to estimate solar panel shipments"
+---
+
+{{< include _setup.qmd >}}
+
+Pakistan's transition to distributed solar energy has largely happened outside official energy statistics, with many panels being installed off-grid. Their output appears in official data only as falling demand for grid electricity, which requires a lot of assumptions and uncertainty. Households and businesses have bought panels directly, so the best evidence of how much solar has arrived is trade data: panels exported from China, which supplies almost all of them.
+
+This project builds that evidence from UN Comtrade, the UN's database of countries' customs records. It compares what China reports exporting with what Pakistan reports importing, converts shipments into generating capacity, and documents where the records disagree or can't be trusted. Everything is rebuilt from source by an [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) with automated checks.
+
+```{ojs}
+//| echo: false
+html`<div class="tiles">
+  <div class="tile"><div class="value">${fmt1(latest.gw_central)} GW</div>
+    <div class="label">estimated solar panels shipped from China to Pakistan in ${latest.year} (range ${fmt1(latest.gw_low)}–${fmt1(latest.gw_high)} GW)</div></div>
+  <div class="tile"><div class="value">${fmt0(latest.cumulative_gw_central)} GW</div>
+    <div class="label">shipped ${capAnnual[0].year}–${latest.year} (range ${fmt0(latest.cumulative_gw_low)}–${fmt0(latest.cumulative_gw_high)} GW)</div></div>
+  <div class="tile"><div class="value">${pct(recon[recon.length-1].pk_to_cn_value_ratio - 1)}</div>
+    <div class="label">Pakistan's recorded import value compared with China's recorded exports, ${recon[recon.length-1].year}, allowing one month for shipping</div></div>
+</div>`
+```
+
+## Shipments have grown rapidly since 2022
+
+```{ojs}
+//| echo: false
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1"></i>This estimate (line shows range)</span><span><i class="dot2"></i>Published estimates</span></div>
+${Plot.plot({
+  width: chartWidth, height: 320, marginLeft: 48,
+  x: {label: null, tickFormat: d => String(d), padding: 0.35},
+  y: {label: "GW shipped", grid: true, nice: true, zero: true},
+  marks: [
+    Plot.barY(capAnnual, {x: "year", y: "gw_central", rx: 4, className: "s1-fill"}),
+    Plot.ruleX(capAnnual, {x: "year", y1: "gw_low", y2: "gw_high", strokeWidth: 2, className: "ink-stroke"}),
+    Plot.dot(published.filter(d => d.period_type === "calendar_year"),
+      {x: "period", y: "published_gw", r: 5, strokeWidth: 2, className: "s2-fill surface-ring"}),
+    Plot.ruleY([0]),
+    Plot.tip(capAnnual, Plot.pointerX({x: "year", y: "gw_central",
+      title: d => `${d.year}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})\nValue-based cross-check: ${fmt1(d.gw_value_crosscheck)} GW`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. Published estimates for 2024: 16.6 GW (Renewables First) and 17 GW (Ember). The 2025 figure uses China's annual record, because its monthly data are not yet available.</p>
+
+The estimates are consistent with other estimates based on trade data. Renewables First's numbers for Pakistan's financial years (July to June) fall inside our ranges: 4.9 GW for 2022–23 against our 4.1–5.0 GW, and 16 GW for 2023–24 against our 14.4–17.6 GW. Because those figures also come from Chinese customs data, the agreement shows the trade data have been processed consistently, not that the panels were installed. These are **shipments, not installations**: panels can be stockpiled, re-exported or installed months later.
+
+```{ojs}
+//| echo: false
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-band-key"></i>Range</span></div>
+${Plot.plot({
+  width: chartWidth, height: 280, marginLeft: 48,
+  x: {label: null, type: "utc"},
+  y: {label: "GW shipped per month", grid: true, zero: true},
+  marks: [
+    Plot.areaY(capMonthly, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
+    Plot.lineY(capMonthly, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
+    Plot.ruleY([0]),
+    Plot.tip(capMonthly, Plot.pointerX({x: "date", y: "gw_central",
+      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">Monthly estimates run to the latest month China has reported to UN Comtrade. Shipments peaked in early 2024.</p>
+
+## More panels were shipped than can be seen installed
+
+Other studies estimate installed capacity without using trade data: TransitionZero from satellite images, and PRIED from a national survey of households and businesses. Comparing them with shipments shows how much of what arrived can be found on rooftops and farms.
+
+```{ojs}
+//| echo: false
+ship = installed.find(d => d.as_of === "2025-06")
+instRows = [
+  {label: "This project: shipped Jan 2022 – Jun 2025", kind: "shipped", gw: ship.shipped_since_2022_gw_central,
+   lo: ship.shipped_since_2022_gw_low, hi: ship.shipped_since_2022_gw_high, method: "China's export weights (UN Comtrade)", as_of: "Jun 2025"},
+  ...installed.map(d => ({label: d.source === "Ember" ? "Ember: shipped, all years" : `${d.source}: installed`,
+    kind: d.source === "Ember" ? "shipped" : "installed", gw: d.gw_central, lo: d.gw_low, hi: d.gw_high,
+    method: d.method, as_of: d3.utcFormat("%b %Y")(new Date(d.as_of + "-01"))}))
+]
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1"></i>Panels shipped from China</span><span><i class="s2"></i>Installed capacity (other methods)</span></div>
+${Plot.plot({
+  width: chartWidth, height: 300, marginLeft: Math.min(270, chartWidth * 0.45), marginRight: 20,
+  x: {label: "GW", grid: true, zero: true, nice: true},
+  y: {label: null, domain: instRows.map(d => d.label)},
+  marks: [
+    Plot.ruleY(instRows.filter(d => d.lo != null && d.hi != null), {y: "label", x1: "lo", x2: "hi", strokeWidth: 2, className: "ink-stroke"}),
+    Plot.dot(instRows.filter(d => d.kind === "shipped"), {y: "label", x: "gw", r: 6, className: "s1-fill surface-ring"}),
+    Plot.dot(instRows.filter(d => d.kind === "installed"), {y: "label", x: "gw", r: 6, className: "s2-fill surface-ring"}),
+    Plot.ruleX([0]),
+    Plot.tip(instRows, Plot.pointerY({y: "label", x: "gw",
+      title: d => `${d.label} (${d.as_of}): ${fmt1(d.gw)} GW${d.lo != null && d.hi != null ? ` (range ${fmt1(d.lo)}–${fmt1(d.hi)})` : ""}\nMethod: ${d.method}`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">All figures for June 2025, except the net-metering register (September 2025). Our shipments exclude panels shipped before 2022; Ember's figure covers all years. China has reported only an annual total for 2025, so our range covers two ways of spreading it across months: in line with Pakistan's monthly imports, and evenly.</p>
+
+```{ojs}
+//| echo: false
+tz = installed.find(d => d.source === "TransitionZero")
+pr = installed.find(d => d.source === "PRIED")
+html`<p>By June 2025, about <strong>${fmt0(ship.shipped_since_2022_gw_central)} GW</strong> of panels had been shipped since January 2022 (range ${fmt0(ship.shipped_since_2022_gw_low)}–${fmt0(ship.shipped_since_2022_gw_high)} GW). The satellite and survey estimates of everything installed, including panels bought before 2022, are ${fmt1(tz.gw_central)} GW and ${fmt0(pr.gw_central)} GW. Taking the central figures, that leaves about ${fmt0(pr.gap_gw_central)}–${fmt0(tz.gap_gw_central)} GW of the panels shipped since 2022 unaccounted for. The uncertainty is wide: allowing for the ranges on both sides, the gap could be as small as ${fmt0(Math.min(pr.gap_gw_low, tz.gap_gw_low))} GW or as large as ${fmt0(Math.max(pr.gap_gw_high, tz.gap_gw_high))} GW. It would be larger if panels shipped before 2022 were counted.</p>`
+```
+
+The gap has several possible explanations, and the data can't separate them: panels held in stock by importers and retailers, re-exports (for example to Afghanistan), panels installed after June 2025, and installations the satellite sample and survey missed. The studies may also not cover every use: shipments include panels for farm pumps, utility-scale plants and off-grid kits. Much of the gap depends on how China's 2025 total is spread across months: Pakistan's import records put most of it in the first half of the year, but its latest months look incomplete. Official statistics see far less: the net-metering register recorded 6.8 GW in September 2025.
+
+Published estimates of how much electricity distributed solar generates, such as 51 TWh in 2024–25, are not used here. They are calculated from capacity estimates with an assumed output per panel, so they don't add independent evidence.
+
+## The two countries' records disagree
+
+The same shipments should appear in both countries' records. Imports are valued including freight and insurance, so Pakistan's figure would normally be up to about 10% higher than China's. For a fair comparison, each month of China's exports is matched with Pakistan's imports a month later (the shipping time), and only under the same product code on both sides.
+
+```{ojs}
+//| echo: false
+below = recon.filter(d => d.year >= 2019 && d.year <= 2023)
+html`<p>On that basis, Pakistan recorded less than China every year from 2019 to 2023, by ${d3.format(".0f")(100 * (1 - d3.max(below, d => d.pk_to_cn_value_ratio)))}–${d3.format(".0%")(1 - d3.min(below, d => d.pk_to_cn_value_ratio))}. From 2024 it recorded about ${d3.format(".0%")(recon[recon.length - 1].pk_to_cn_value_ratio - 1)} more, at the top of the range freight and insurance can explain.</p>`
+```
+
+```{ojs}
+//| echo: false
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1-line"></i>China's recorded exports to Pakistan</span><span><i class="s2-line"></i>Pakistan's recorded imports from China</span></div>
+${Plot.plot({
+  width: chartWidth, height: 300, marginLeft: 56,
+  x: {label: null, tickFormat: d => String(d)},
+  y: {label: "US$ billion", grid: true, zero: true, transform: v => v / 1e9},
+  marks: [
+    Plot.lineY(recon, {x: "year", y: "value_usd_cn", strokeWidth: 2, className: "s1-stroke"}),
+    Plot.dot(recon, {x: "year", y: "value_usd_cn", r: 4, className: "s1-fill surface-ring"}),
+    Plot.lineY(recon, {x: "year", y: "value_usd_pk", strokeWidth: 2, className: "s2-stroke"}),
+    Plot.dot(recon, {x: "year", y: "value_usd_pk", r: 4, className: "s2-fill surface-ring"}),
+    Plot.ruleY([0]),
+    Plot.tip(recon, Plot.pointerX({x: "year", y: "value_usd_cn",
+      title: d => `${d.year}\nChina: ${usdm(d.value_usd_cn)}\nPakistan: ${usdm(d.value_usd_pk)}\nPakistan ÷ China, calendar year: ${d3.format(".2f")(d.calendar_year_ratio)}\nPakistan ÷ China, like for like: ${d3.format(".2f")(d.pk_to_cn_value_ratio)}${d.note && d.note !== "none" ? "\nNote: " + d.note : ""}`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">Each country's recorded calendar-year totals. Solar modules (HS 854143) from 2022; before 2022, the combined code for solar cells, modules and LEDs (HS 854140). China's 2017 figure is a Comtrade estimate, not a reported figure.</p>
+
+```{ojs}
+//| echo: false
+recon2 = recon.filter(d => d.year >= 2018)
+html`<div class="chart-card">
+<div class="legend"><span><i class="s2-line"></i>Pakistan's value ÷ China's value</span><span><i class="s1-band-key"></i>Expected range (freight and insurance, 0–10%)</span></div>
+${Plot.plot({
+  width: chartWidth, height: 260, marginLeft: 48,
+  x: {label: null, tickFormat: d => String(d)},
+  y: {label: "Ratio", grid: true, domain: [0.6, 1.3]},
+  marks: [
+    Plot.rectY([{x1: 2017.5, x2: 2025.5}], {x1: "x1", x2: "x2", y1: 1.0, y2: 1.1, className: "s1-band"}),
+    Plot.ruleY([1], {strokeDasharray: "4,3", className: "ink-stroke"}),
+    Plot.lineY(recon2, {x: "year", y: "pk_to_cn_value_ratio", strokeWidth: 2, className: "s2-stroke"}),
+    Plot.dot(recon2, {x: "year", y: "pk_to_cn_value_ratio", r: 4, className: "s2-fill surface-ring"}),
+    Plot.tip(recon2, Plot.pointerX({x: "year", y: "pk_to_cn_value_ratio",
+      title: d => `${d.year}: Pakistan ÷ China = ${d3.format(".2f")(d.pk_to_cn_value_ratio)}\n${d.value_gap_status}`}))
+  ]
+})}</div>`
+```
+```{ojs}
+//| echo: false
+r17 = recon.find(d => d.year === 2017)
+r22 = recon.find(d => d.year === 2022)
+html`<p class="chart-note">Like-for-like comparison: China's exports in each month against Pakistan's imports a month later, under the same product code. 2017 (ratio ${d3.format(".2f")(r17.pk_to_cn_value_ratio)}) is left out because China's figure for that year is an estimate. 2022 covers only ${r22.months_compared} months, because Pakistan used the old combined code until June.</p>`
+```
+
+```{ojs}
+//| echo: false
+excess = recon[recon.length - 1]
+html`<p>In ${excess.year}, Pakistan's recorded imports were ${usdm(excess.excess_value_usd)} higher than China's exports plus a generous allowance for freight. That is small and uncertain: China has reported only an annual total for ${excess.year}, and Pakistan's latest months look incomplete. Compared by calendar year without allowing for shipping time, the gap looks larger (Pakistan ${pct(excess.calendar_year_ratio - 1)}), which shows how much the result depends on timing.</p>`
+```
+
+The data alone can't say why the records differ. Possible explanations include goods recorded under other product codes and differences in how each side values the goods. Pakistani authorities have [investigated over-invoicing of solar imports](https://www.geo.tv/latest/616599-fbr-imposes-rs111bn-fine-on-solar-import-firms-involved-in-money-laundering) (inflating import invoices to move money abroad) in 2017–2022, but in those years Pakistan's recorded totals were below China's, so national totals don't reveal it.
+
+```{ojs}
+//| echo: false
+lag1 = lag.find(d => d.lag_months === 1)
+others = lag.filter(d => d.lag_months !== 1)
+html`<p>The one-month shipping time is well supported. Month-to-month changes in China's exports are matched by changes in Pakistan's imports a month later (correlation ${d3.format(".2f")(lag1.correlation_of_changes)}), but not in the same month or two or three months later (correlations ${d3.format(".2f")(d3.min(others, d => d.correlation_of_changes))} to ${d3.format(".2f")(d3.max(others, d => d.correlation_of_changes))}).</p>`
+```
+
+## Pakistan's own records can't measure volume
+
+Pakistan's reported weights are not measurements: UN Comtrade estimates them from value at a fixed rate, so they say nothing independent about how many panels arrived. This is why the capacity estimates rely on China's records. See [Data quality](data-quality.qmd) for this and the other problems the automated checks found.

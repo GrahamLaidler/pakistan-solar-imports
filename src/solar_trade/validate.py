@@ -171,6 +171,25 @@ def check_unit_value_outliers(df: pd.DataFrame, factor: float = 5.0) -> list[Iss
     return issues
 
 
+def check_recent_months_low(df: pd.DataFrame, n_recent: int = 6, factor: float = 0.25) -> list[Issue]:
+    """The latest months of a series far below the year before usually mean late or
+    incomplete reporting rather than a real collapse in trade. Only PV modules (854143)."""
+    issues = []
+    m = df[(df["freq"] == "M") & (df["hs_code"] == "854143")].assign(sid=lambda d: _series_id(d))
+    for sid, g in m.groupby("sid"):
+        g = g.sort_values("period")
+        if len(g) < n_recent + 12:
+            continue
+        recent, before = g.iloc[-n_recent:], g.iloc[-(n_recent + 12):-n_recent]
+        base = before["value_usd"].median()
+        low = recent[recent["value_usd"] < base * factor]
+        if not low.empty:
+            issues.append(Issue("recent_months_low", "warning",
+                                f"{sid}: months {list(low['period'])} below {factor:.0%} of the median of the "
+                                f"previous 12 months ({base/1e6:,.1f}m USD); possibly incomplete or not yet revised"))
+    return issues
+
+
 def run_all(df: pd.DataFrame, last_complete_year: int) -> list[Issue]:
     issues: list[Issue] = []
     issues += check_unique_keys(df)
@@ -181,6 +200,7 @@ def run_all(df: pd.DataFrame, last_complete_year: int) -> list[Issue]:
     issues += check_bilateral_within_world(df)
     issues += check_derived_weights(df)
     issues += check_unit_value_outliers(df)
+    issues += check_recent_months_low(df)
     return issues
 
 

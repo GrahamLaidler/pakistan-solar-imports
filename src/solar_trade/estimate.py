@@ -16,8 +16,9 @@ export average (different technology mix), so we report a range of +/- SPECIFIC_
 around the central estimate. The calibrated ratios vary by about this much between years
 (17.6-20.4 W/kg) and match datasheet values for current modules (about 18-21 W/kg).
 
-Cross-check: an independent value-based estimate divides China->Pakistan export value by
-China's average export price per watt (world value / world GW).
+Cross-check: a value-based estimate divides China->Pakistan export value by China's average
+export price per watt (world value / world GW). It is not independent: InfoLink's GW cancels
+out, so the two estimates differ only by the ratio of Pakistan's US$/kg to the world's.
 
 Only China's weights are used: Pakistan's weights are derived from value by Comtrade
 (see validation report), so carry no information about volume.
@@ -36,6 +37,12 @@ SPECIFIC_POWER_BAND = 0.10       # +/- 10% around the calibrated W/kg
 CIF_FOB_MARGIN = (0.0, 0.10)     # freight + insurance: imports (CIF) normally 0-10% above exports (FOB)
 FIRST_ESTIMATE_YEAR = 2022       # first year with a modules-only code and reported weights
 CALIBRATION_FILE = ROOT / "data" / "reference" / "china_module_exports_gw.csv"
+SHIPPING_LAG_MONTHS = 1          # Pakistan's imports in month m+1 match China's exports in month m
+
+
+def _sum_or_na(s: pd.Series) -> float:
+    """Sum that stays missing when every value is missing (pandas would give 0)."""
+    return s.sum(min_count=1)
 
 
 def solar_series(df: pd.DataFrame, freq: str, reporter: str, partner: str, flow: str) -> pd.DataFrame:
@@ -49,7 +56,7 @@ def solar_series(df: pd.DataFrame, freq: str, reporter: str, partner: str, flow:
     if freq == "A":
         # annual 2022 for a mid-year switcher contains both codes: sum them
         post = (post.groupby(["year", "period"], as_index=False)
-                    .agg(value_usd=("value_usd", "sum"), net_weight_kg=("net_weight_kg", "sum"),
+                    .agg(value_usd=("value_usd", "sum"), net_weight_kg=("net_weight_kg", _sum_or_na),
                          codes=("hs_code", lambda s: "+".join(sorted(s)))))
     else:
         post = post.assign(codes=post["hs_code"])
@@ -70,7 +77,7 @@ def annual_best(df: pd.DataFrame, reporter: str, partner: str, flow: str) -> pd.
              & (df["flow"] == flow) & df["hs_code"].isin(["854140", "854143"])]
     reported = rep.groupby("year")["is_reported"].all().rename("reported_by_country")
     mg = (m.groupby("year")
-            .agg(value_usd=("value_usd", "sum"), net_weight_kg=("net_weight_kg", "sum"),
+            .agg(value_usd=("value_usd", "sum"), net_weight_kg=("net_weight_kg", _sum_or_na),
                  n_months=("month", "nunique"),
                  codes=("codes", lambda s: "+".join(sorted(set(s)))))
             .reset_index())
@@ -93,26 +100,85 @@ def calibration(df: pd.DataFrame) -> pd.DataFrame:
     return cal[["year", "china_module_exports_gw", "net_weight_kg", "value_usd", "w_per_kg", "usd_per_w"]]
 
 
+def lagged_comparison(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MONTHS) -> pd.DataFrame:
+    """Like-for-like comparison of the two sides for each of China's export years.
+
+    China's exports in month m are matched with Pakistan's imports in month m + lag, and
+    only under the same product code on both sides (so Pakistan's months under the old
+    combined code are not compared with China's modules-only code). Where China has only
+    an annual record, it is compared with Pakistan's imports over the 12 months shifted by
+    the lag, if all of them are available under the same code.
+
+    Columns: year, cn_value_compared, pk_value_compared, months_compared, comparison_basis.
+    """
+    codes = ["854140", "854143"]
+    sel = lambda rep, par, flow, freq: df[(df["freq"] == freq) & (df["reporter"] == rep)
+                                          & (df["partner"] == par) & (df["flow"] == flow)
+                                          & df["hs_code"].isin(codes)]
+    cn_m = sel("CHN", "PAK", "X", "M").set_index(["period", "hs_code"])["value_usd"]
+    pk_m = sel("PAK", "CHN", "M", "M").set_index(["period", "hs_code"])["value_usd"]
+    cn_a = sel("CHN", "PAK", "X", "A").assign(year=lambda d: d["year"].astype(int)).set_index(["year", "hs_code"])["value_usd"]
+    cn_periods = set(cn_m.index.get_level_values(0))
+    years = sorted(set(cn_a.index.get_level_values(0)) | {int(p[:4]) for p in cn_periods})
+    rows = []
+    for year in years:
+        months = pd.period_range(f"{year}-01", periods=12, freq="M")
+        later = {p: (p + lag_months).strftime("%Y%m") for p in months}
+        cn_val = pk_val = 0.0
+        paired = set()
+        if any(p.strftime("%Y%m") in cn_periods for p in months):
+            for p in months:
+                for c in codes:
+                    if (p.strftime("%Y%m"), c) in cn_m.index and (later[p], c) in pk_m.index:
+                        cn_val += cn_m[(p.strftime("%Y%m"), c)]
+                        pk_val += pk_m[(later[p], c)]
+                        paired.add(p)
+            basis = (f"China's monthly exports vs Pakistan's imports {lag_months} month(s) later, same code; "
+                     f"{len(paired)} of 12 months comparable")
+        else:
+            basis = "not comparable: Pakistan's shifted months incomplete or under a different code"
+            for c in codes:
+                if (year, c) in cn_a.index and all((later[p], c) in pk_m.index for p in months):
+                    cn_val, pk_val = cn_a[(year, c)], sum(pk_m[(later[p], c)] for p in months)
+                    paired = set(months)
+                    first, last = months[0] + lag_months, months[-1] + lag_months
+                    basis = (f"China's annual record vs Pakistan's imports {first.strftime('%b %Y')}–"
+                             f"{last.strftime('%b %Y')}, same code")
+                    break
+        rows.append({"year": year, "cn_value_compared": cn_val if paired else float("nan"),
+                     "pk_value_compared": pk_val if paired else float("nan"),
+                     "months_compared": len(paired), "comparison_basis": basis})
+    return pd.DataFrame(rows)
+
+
 def reconcile_annual(df: pd.DataFrame) -> pd.DataFrame:
+    """Each side's recorded calendar-year value, plus a like-for-like comparison that
+    allows for the shipping lag and product-code differences (see lagged_comparison).
+    The ratio, status, excess and shortfall use the like-for-like comparison."""
     cn = annual_best(df, "CHN", "PAK", "X")
     pk = annual_best(df, "PAK", "CHN", "M")
     t = cn.merge(pk, on="year", how="outer", suffixes=("_cn", "_pk"), validate="one_to_one")
-    t["pk_to_cn_value_ratio"] = t["value_usd_pk"] / t["value_usd_cn"]
+    t["calendar_year_ratio"] = t["value_usd_pk"] / t["value_usd_cn"]
+    t = t.merge(lagged_comparison(df), on="year", how="left", validate="one_to_one")
+    t["pk_to_cn_value_ratio"] = t["pk_value_compared"] / t["cn_value_compared"]
     lo, hi = CIF_FOB_MARGIN
     t["value_gap_status"] = pd.cut(t["pk_to_cn_value_ratio"], [-float("inf"), 1 + lo, 1 + hi, float("inf")],
                                    labels=["Pakistan below China", "within freight margin",
                                            "Pakistan above China + freight"], right=False).astype(str)
     # value above what freight could explain (a lower bound on the unexplained excess)
-    t["excess_value_usd"] = (t["value_usd_pk"] - t["value_usd_cn"] * (1 + hi)).clip(lower=0)
-    t["shortfall_value_usd"] = (t["value_usd_cn"] * (1 + lo) - t["value_usd_pk"]).clip(lower=0)
+    t["excess_value_usd"] = (t["pk_value_compared"] - t["cn_value_compared"] * (1 + hi)).clip(lower=0)
+    t["shortfall_value_usd"] = (t["cn_value_compared"] * (1 + lo) - t["pk_value_compared"]).clip(lower=0)
+    t.loc[t["pk_to_cn_value_ratio"].isna(), "value_gap_status"] = "not comparable"
     t["note"] = ""
+    t.loc[t["months_compared"].between(1, 11), "note"] += "only part of the year comparable; "
     t.loc[~t["reported_by_country_cn"].astype(bool), "note"] += "China figure estimated by Comtrade (not reported); "
     t.loc[~t["reported_by_country_pk"].astype(bool), "note"] += "Pakistan figure estimated by Comtrade (not reported); "
     t.loc[t["combined_code_cn"] | t["combined_code_pk"], "note"] += "includes old combined PV+LED code; "
     t["note"] = t["note"].str.rstrip("; ").replace("", "none")
-    cols = ["year", "value_usd_cn", "value_usd_pk", "pk_to_cn_value_ratio", "value_gap_status",
-            "excess_value_usd", "shortfall_value_usd", "net_weight_kg_cn", "source_cn", "source_pk",
-            "codes_cn", "codes_pk", "note"]
+    cols = ["year", "value_usd_cn", "value_usd_pk", "calendar_year_ratio",
+            "cn_value_compared", "pk_value_compared", "months_compared", "comparison_basis",
+            "pk_to_cn_value_ratio", "value_gap_status", "excess_value_usd", "shortfall_value_usd",
+            "net_weight_kg_cn", "source_cn", "source_pk", "codes_cn", "codes_pk", "note"]
     return t[cols].sort_values("year").reset_index(drop=True)
 
 
@@ -155,6 +221,94 @@ def capacity_monthly(df: pd.DataFrame) -> pd.DataFrame:
 
 
 PUBLISHED_FILE = ROOT / "data" / "reference" / "published_estimates.csv"
+INSTALLED_FILE = ROOT / "data" / "reference" / "installed_capacity_estimates.csv"
+
+
+SPLIT_METHODS = ("imports", "even")
+
+
+def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MONTHS,
+                             split: str = "imports") -> pd.DataFrame:
+    """Monthly GW shipped from China, filling years where China has reported only an
+    annual total (for example 2025) by splitting that total across months.
+
+    split="imports": in proportion to Pakistan's monthly import values, shifted by the
+    shipping lag (Pakistan's imports in month m+lag correspond to China's exports in month m).
+    split="even": one twelfth per month. Pakistan's latest months may be incomplete, so the
+    two splits bracket the timing.
+
+    Columns: period, year, month, gw_central, gw_low, gw_high, source, split.
+    """
+    if split not in SPLIT_METHODS:
+        raise ValueError(f"split must be one of {SPLIT_METHODS}")
+    m = capacity_monthly(df)[["period", "year", "month", "gw_central", "gw_low", "gw_high"]].assign(
+        source="China monthly record")
+    annual = capacity_annual(df)
+    pk = solar_series(df, "M", "PAK", "CHN", "M").set_index("period")["value_usd"]
+    filled = [m]
+    for _, a in annual.iterrows():
+        year = int(a["year"])
+        have = set(m.loc[m["year"] == year, "month"].dropna().astype(int))
+        if len(have) == 12:
+            continue
+        if have:
+            raise ValueError(f"{year}: partial China monthly data; allocation not implemented")
+        months = pd.period_range(f"{year}-01", periods=12, freq="M")
+        weights = pd.Series([pk.get((p + lag_months).strftime("%Y%m")) for p in months], dtype="float64")
+        source = f"China annual total split by Pakistan's monthly imports ({lag_months}-month lag)"
+        if weights.isna().any():
+            weights = pd.Series([pk.get(p.strftime("%Y%m")) for p in months], dtype="float64")
+            source = "China annual total split by Pakistan's monthly imports (no lag)"
+        if split == "even" or weights.isna().any() or weights.sum() <= 0:
+            weights = pd.Series([1.0] * 12)
+            source = "China annual total split evenly across months"
+        share = weights / weights.sum()
+        filled.append(pd.DataFrame({
+            "period": [p.strftime("%Y%m") for p in months], "year": year, "month": range(1, 13),
+            "gw_central": share * a["gw_central"], "gw_low": share * a["gw_low"],
+            "gw_high": share * a["gw_high"], "source": source}))
+    out = pd.concat(filled, ignore_index=True).sort_values("period").reset_index(drop=True)
+    if out["period"].duplicated().any():
+        raise ValueError("duplicate months after filling")
+    return out.assign(split=split)
+
+
+def compare_installed(df: pd.DataFrame) -> pd.DataFrame:
+    """Compare installed-capacity estimates with our cumulative shipments up to each
+    estimate's date. Shipments since January 2022 only; earlier shipments are not
+    estimated (see method notes), so cumulative shipments are a lower bound on all
+    panels ever shipped.
+
+    Where the date falls inside a year China reported only annually, cumulative shipments
+    are computed under both splits (Pakistan's lagged imports, and even). The reported
+    range runs from the lower of the two low ends to the higher of the two high ends, and
+    the central figure is the midpoint of the two central figures. The gap range compares
+    the shipment range with the installed estimate's own range."""
+    inst = pd.read_csv(INSTALLED_FILE)
+    ships = {s: monthly_shipments_filled(df, split=s) for s in SPLIT_METHODS}
+    rows = []
+    for _, r in inst.iterrows():
+        upto = str(r["as_of"]).replace("-", "")
+        row = r.to_dict()
+        for name, ship in ships.items():
+            s = ship[ship["period"] <= upto]
+            complete = (not s.empty) and s["period"].max() == upto
+            for b in ("low", "central", "high"):
+                row[f"shipped_gw_{b}_{name}_split"] = s[f"gw_{b}"].sum() if complete else float("nan")
+            row["months_allocated_from_annual"] = int((s["source"] != "China monthly record").sum()) if complete else 0
+        rows.append(row)
+    out = pd.DataFrame(rows)
+    sp = lambda b: out[[f"shipped_gw_{b}_{n}_split" for n in SPLIT_METHODS]]
+    out["shipped_since_2022_gw_low"] = sp("low").min(axis=1, skipna=False)
+    out["shipped_since_2022_gw_central"] = sp("central").mean(axis=1, skipna=False)
+    out["shipped_since_2022_gw_high"] = sp("high").max(axis=1, skipna=False)
+    inst_lo = out["gw_low"].fillna(out["gw_central"])
+    inst_hi = out["gw_high"].fillna(out["gw_central"])
+    out["gap_gw_low"] = out["shipped_since_2022_gw_low"] - inst_hi
+    out["gap_gw_central"] = out["shipped_since_2022_gw_central"] - out["gw_central"]
+    out["gap_gw_high"] = out["shipped_since_2022_gw_high"] - inst_lo
+    out["installed_share_of_shipments"] = out["gw_central"] / out["shipped_since_2022_gw_central"]
+    return out
 
 
 def compare_published(cap_annual: pd.DataFrame, cap_monthly: pd.DataFrame) -> pd.DataFrame:
@@ -178,10 +332,24 @@ PLAUSIBLE_W_PER_KG = (15.0, 25.0)   # crystalline silicon modules (datasheets ~1
 MAX_METHOD_DISAGREEMENT = 0.15      # weight- vs value-based GW
 
 
-def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFrame | None = None) -> list:
+def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFrame | None = None,
+                    installed: pd.DataFrame | None = None) -> list:
     """Sanity checks on stage 2 outputs, reported alongside the data checks."""
     from .validate import Issue
     issues = []
+    if installed is not None:
+        for _, r in installed.iterrows():
+            if pd.isna(r["shipped_since_2022_gw_central"]):
+                issues.append(Issue("installed_comparison", "info",
+                                    f"{r['source']} ({r['as_of']}): no shipment estimate covers that date"))
+            elif r["uses_trade_data"] == "no" and r["gw_central"] > r["shipped_since_2022_gw_high"]:
+                issues.append(Issue("installed_comparison", "warning",
+                                    f"{r['source']} ({r['as_of']}): installed {r['gw_central']} GW exceeds "
+                                    f"panels shipped since 2022 ({r['shipped_since_2022_gw_high']:.1f} GW at most)"))
+            elif r["uses_trade_data"] == "no" and r["gap_gw_low"] > 0:
+                issues.append(Issue("installed_comparison", "info",
+                                    f"{r['source']} ({r['as_of']}): panels shipped since 2022 exceed this "
+                                    f"installed estimate by {r['gap_gw_low']:.1f}-{r['gap_gw_high']:.1f} GW"))
     if published is not None:
         for _, r in published.iterrows():
             if pd.isna(r["gw_central"]):
@@ -206,7 +374,9 @@ def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFram
 
 
 def shipping_lag(df: pd.DataFrame, max_lag: int = 3, start: str = "202207") -> pd.DataFrame:
-    """Correlation between China's monthly exports and Pakistan's imports k months later."""
+    """Correlation between China's monthly exports and Pakistan's imports k months later,
+    on levels and on month-to-month changes (changes remove the shared trend, so they
+    test the timing more strictly)."""
     cn = solar_series(df, "M", "CHN", "PAK", "X").set_index("period")["value_usd"]
     pk = solar_series(df, "M", "PAK", "CHN", "M").set_index("period")["value_usd"]
     idx = pd.period_range(pd.Period(start, "M"), pd.Period(max(cn.index), "M"), freq="M").strftime("%Y%m")
@@ -215,7 +385,10 @@ def shipping_lag(df: pd.DataFrame, max_lag: int = 3, start: str = "202207") -> p
     rows = []
     for k in range(max_lag + 1):
         later = [(pd.Period(p, "M") + k).strftime("%Y%m") for p in idx]
-        pair = pd.DataFrame({"cn": cn.values, "pk": pk_all.reindex(later).values}).dropna()
+        both = pd.DataFrame({"cn": cn.values, "pk": pk_all.reindex(later).values})
+        pair = both.dropna()
+        changes = both.diff().dropna()
         rows.append({"lag_months": k, "n_months": len(pair),
-                     "correlation": pair["cn"].corr(pair["pk"]) if len(pair) > 2 else float("nan")})
+                     "correlation": pair["cn"].corr(pair["pk"]) if len(pair) > 2 else float("nan"),
+                     "correlation_of_changes": changes["cn"].corr(changes["pk"]) if len(changes) > 2 else float("nan")})
     return pd.DataFrame(rows)

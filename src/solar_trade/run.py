@@ -53,11 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     cap = estimate.capacity_annual(df)
     cap_m = estimate.capacity_monthly(df)
     published = estimate.compare_published(cap, cap_m)
-    issues += estimate.check_estimates(cal, cap, published)
+    installed = estimate.compare_installed(df)
+    issues += estimate.check_estimates(cal, cap, published, installed)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(PROCESSED_DIR / "solar_trade_long.csv", index=False)
     (PROCESSED_DIR / "validation_report.md").write_text(
-        "# Validation report\n\n" + validate.to_markdown(issues), encoding="utf-8")
+        f"*Validation report generated {date.today().isoformat()}.*\n\n" + validate.to_markdown(issues),
+        encoding="utf-8")
     (PROCESSED_DIR / "validation_report.json").write_text(
         json.dumps(validate.as_records(issues), indent=1), encoding="utf-8")
 
@@ -67,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     cap.to_csv(PROCESSED_DIR / "capacity_annual.csv", index=False)
     cap_m.to_csv(PROCESSED_DIR / "capacity_monthly.csv", index=False)
     published.to_csv(PROCESSED_DIR / "comparison_published.csv", index=False)
+    installed.to_csv(PROCESSED_DIR / "comparison_installed.csv", index=False)
+    pd.concat([estimate.monthly_shipments_filled(df, split=s) for s in estimate.SPLIT_METHODS],
+              ignore_index=True).to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False)
     estimate.shipping_lag(df).to_csv(PROCESSED_DIR / "shipping_lag.csv", index=False)
 
     n = pd.Series([i.severity for i in issues]).value_counts().to_dict() if issues else {}

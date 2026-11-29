@@ -40,6 +40,15 @@ def test_clean_data_passes_all_checks():
     assert validate.run_all(df, last_complete_year=2024) == []
 
 
+def test_collapsing_latest_months_warn():
+    steady = clean_year(2023) + clean_year(2024)
+    assert validate.check_recent_months_low(tidy(steady)) == []
+    broken = [r if r["period"] not in ("202411", "202412") else {**r, "primaryValue": 10.0} for r in steady]
+    issues = validate.check_recent_months_low(tidy(broken))
+    assert severities(issues, "recent_months_low") == ["warning"]
+    assert "202411" in issues[0].message and "202412" in issues[0].message
+
+
 def test_breakdown_rows_are_dropped_not_duplicated():
     recs = clean_year() + [rec("202401", 5.0, motCode=2100)]  # a transport-mode breakdown row
     df = tidy(recs)

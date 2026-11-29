@@ -1,0 +1,68 @@
+---
+title: "Data"
+---
+
+All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports). Values are in US dollars, weights in kilograms, and capacity in gigawatts (GW).
+
+## Downloads
+
+| File | Contents |
+|---|---|
+| [capacity_annual.csv](data/processed/capacity_annual.csv) | Estimated GW shipped from China to Pakistan by year, with range, value-based cross-check and implied price per watt |
+| [capacity_monthly.csv](data/processed/capacity_monthly.csv) | Monthly estimates, with both countries' recorded values |
+| [reconciliation_annual.csv](data/processed/reconciliation_annual.csv) | China's exports and Pakistan's imports compared by year, like for like (one-month shipping lag, same product code), with excess or shortfall beyond freight costs |
+| [calibration_specific_power.csv](data/processed/calibration_specific_power.csv) | Watts per kilogram and price per watt calibrated on China's world exports |
+| [comparison_published.csv](data/processed/comparison_published.csv) | Our estimates compared with published shipment figures (also based on trade data) |
+| [comparison_installed.csv](data/processed/comparison_installed.csv) | Cumulative shipments since 2022 compared with installed-capacity estimates from satellite images, a survey and the net-metering register, with the gap as a range |
+| [shipments_monthly_filled.csv](data/processed/shipments_monthly_filled.csv) | Monthly GW shipped, with China's 2025 annual total split across months two ways (column `split`: `imports` or `even`; see Method) |
+| [shipping_lag.csv](data/processed/shipping_lag.csv) | Correlation between monthly exports and imports at lags of 0–3 months, on values and on month-to-month changes |
+| [solar_trade_long.csv](data/processed/solar_trade_long.csv) | The tidy UN Comtrade extract underlying everything: one row per period, reporter, partner, flow and product code |
+
+## Main columns
+
+**capacity_annual.csv**
+
+| Column | Meaning |
+|---|---|
+| `gw_central`, `gw_low`, `gw_high` | Estimated GW shipped, with ±10% range |
+| `w_per_kg` | Calibrated watts per kilogram for that year |
+| `gw_value_crosscheck` | Value ÷ China's average price per watt (a check on value per kilogram, not an independent estimate; see Method) |
+| `cumulative_gw_*` | Running totals from 2022 |
+| `cn_usd_per_w`, `pk_usd_per_w` | Price per watt implied by each country's recorded value |
+
+**reconciliation_annual.csv**
+
+| Column | Meaning |
+|---|---|
+| `value_usd_cn`, `value_usd_pk` | China's recorded exports (FOB) and Pakistan's recorded imports (CIF), calendar year |
+| `calendar_year_ratio` | Pakistan ÷ China for the calendar-year totals, for reference |
+| `cn_value_compared`, `pk_value_compared`, `months_compared`, `comparison_basis` | The like-for-like comparison: China's exports in each month against Pakistan's imports one month later, same product code |
+| `pk_to_cn_value_ratio` | Pakistan ÷ China, like for like; 1.00–1.10 is the range expected from freight and insurance |
+| `excess_value_usd`, `shortfall_value_usd` | Like-for-like gap beyond that range |
+| `source_cn`, `source_pk` | Whether the annual figure is the sum of 12 monthly records or the annual record |
+| `note` | Estimated figures and use of the old combined product code |
+
+**comparison_installed.csv**
+
+| Column | Meaning |
+|---|---|
+| `gw_low`, `gw_central`, `gw_high` | The published installed-capacity estimate (low and high only where published) |
+| `shipped_gw_*_imports_split`, `shipped_gw_*_even_split` | GW shipped since January 2022 under each way of splitting China's 2025 total |
+| `shipped_since_2022_gw_*` | Combined range across both splits; central is their midpoint |
+| `gap_gw_low`, `gap_gw_central`, `gap_gw_high` | Shipments minus installed capacity, as a range |
+
+**solar_trade_long.csv**
+
+| Column | Meaning |
+|---|---|
+| `freq` | A (annual) or M (monthly) |
+| `reporter`, `partner`, `flow` | Reporting country, partner (W00 = world), X (export) or M (import) |
+| `hs_code`, `product_group` | Product code and plain-language group |
+| `net_weight_estimated`, `qty_estimated` | Whether Comtrade estimated the weight or quantity rather than the country reporting it |
+| `is_reported` | Whether the country reported the figure (false = Comtrade estimate) |
+
+## Sources and licence
+
+- **Source: UN Comtrade.** UN Comtrade data are copyright of the United Nations. The extract here is small and is republished under the small-data provision of the [UN Comtrade re-dissemination policy](https://uncomtrade.org/docs/re-dissemination-of-data/); use is subject to the [UN Comtrade licence agreement](https://comtrade.un.org/en/license-agreement).
+- China's total module exports in GW: InfoLink Consulting, as reported by [pv magazine](https://www.pv-magazine.com/2025/02/07/china-exports-235-9-gw-of-solar-panels-in-2024/) and [TaiyangNews](https://taiyangnews.info/business/china-exported-154-8-gw-solar-modules-in-2022).
+- Code: MIT licence.

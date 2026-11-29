@@ -63,6 +63,101 @@ def test_check_estimates_flags_implausible_calibration_and_disagreement():
     assert estimate.check_estimates(good_cal, good_cap) == []
 
 
+def _two_year_records(monthly_2025=False):
+    """2024 with China monthly; 2025 with only China's annual total. Pakistan's imports
+    in 2025 are concentrated in March (so China's February share is largest with a 1-month lag)."""
+    recs = (series(2024, CN, W, "X", 1e9 / 12, monthly_weight=1e9 / 12)
+            + series(2025, CN, W, "X", 1e9 / 12, monthly_weight=1e9 / 12)
+            + series(2024, CN, PK, "X", 1e8 / 12, monthly_weight=1e8 / 12)
+            + [rec("2025", 1.2e8, weight=1.2e8, reporter=CN, partner=PK, flow="X")]
+            + series(2024, PK, CN, "M", 1e8 / 12))
+    pk25 = [10.0] * 12
+    pk25[2] = 120.0  # March 2025
+    recs += [rec(f"2025{m:02d}", v, reporter=PK, partner=CN, flow="M") for m, v in zip(range(1, 13), pk25)]
+    recs += [rec("202601", 10.0, reporter=PK, partner=CN, flow="M")]
+    return recs
+
+
+def test_annual_total_is_split_by_lagged_import_shares(monkeypatch, tmp_path):
+    cal_file = tmp_path / "gw.csv"
+    pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
+    monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
+    f = estimate.monthly_shipments_filled(tidy(_two_year_records()))
+    y25 = f[f["year"] == 2025].set_index("month")
+    assert y25["gw_central"].sum() == pytest.approx(2.4)          # 120,000 t x 20 W/kg, kept intact
+    assert y25["gw_central"].idxmax() == 2                         # Feb export <-> Mar import
+    assert y25["source"].str.contains("1-month lag").all()
+    assert len(f) == 24 and not f["period"].duplicated().any()
+
+
+def test_installed_comparison_and_warning(monkeypatch, tmp_path):
+    cal_file = tmp_path / "gw.csv"
+    pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
+    inst_file = tmp_path / "inst.csv"
+    pd.DataFrame({"source": ["Survey", "Satellite", "Future"], "method": ["s", "t", "x"],
+                  "uses_trade_data": ["no", "no", "no"], "as_of": ["2025-06", "2024-12", "2027-01"],
+                  "gw_low": [None] * 3, "gw_central": [1.0, 9.0, 1.0], "gw_high": [None] * 3,
+                  "scope": ["d"] * 3, "url": ["u"] * 3}).to_csv(inst_file, index=False)
+    monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
+    monkeypatch.setattr(estimate, "INSTALLED_FILE", inst_file)
+    comp = estimate.compare_installed(tidy(_two_year_records())).set_index("source")
+    assert comp.loc["Satellite", "shipped_since_2022_gw_central"] == pytest.approx(2.0)  # all of 2024
+    assert pd.isna(comp.loc["Future", "shipped_since_2022_gw_central"])
+    checks = [(i.check, i.severity, i.message.split(" (")[0]) for i in
+              estimate.check_estimates(pd.DataFrame({"year": [], "w_per_kg": []}),
+                                       pd.DataFrame({"year": [], "gw_central": [], "gw_value_crosscheck": []}),
+                                       None, comp.reset_index())]
+    assert ("installed_comparison", "warning", "Satellite") in checks   # 9 GW installed > 2.2 GW shipped
+    assert ("installed_comparison", "info", "Future") in checks
+    assert ("installed_comparison", "info", "Survey") in checks         # shipments exceed 1 GW installed
+    # June 2025 falls in the annual-only year: range spans both splits, central is their midpoint
+    s = comp.loc["Survey"]
+    assert s["shipped_gw_central_even_split"] == pytest.approx(2.0 + 1.2)
+    assert s["shipped_since_2022_gw_low"] == pytest.approx(min(s["shipped_gw_low_imports_split"],
+                                                               s["shipped_gw_low_even_split"]))
+    assert s["shipped_since_2022_gw_central"] == pytest.approx(
+        (s["shipped_gw_central_imports_split"] + s["shipped_gw_central_even_split"]) / 2)
+    assert s["gap_gw_low"] == pytest.approx(s["shipped_since_2022_gw_low"] - 1.0)
+
+
+def test_even_split_keeps_the_annual_total(monkeypatch, tmp_path):
+    cal_file = tmp_path / "gw.csv"
+    pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
+    monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
+    y25 = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="even").query("year == 2025")
+    assert y25["gw_central"].tolist() == pytest.approx([0.2] * 12)
+    with pytest.raises(ValueError):
+        estimate.monthly_shipments_filled(tidy(_two_year_records()), split="bogus")
+
+
+def test_lagged_comparison_matches_codes_and_shifts_months():
+    # China: modules all of 2022 at 10/month. Pakistan: old code Jan-Jun at 1/month (not comparable),
+    # modules Jul 2022 - Jan 2023 at 10.5/month (5% freight).
+    recs = (series(2022, CN, PK, "X", 10.0)
+            + series(2022, PK, CN, "M", 1.0, code="854140", months=range(1, 7))
+            + series(2022, PK, CN, "M", 10.5, months=range(7, 13))
+            + [rec("202301", 10.5, reporter=PK, partner=CN, flow="M")])
+    t = estimate.lagged_comparison(tidy(recs)).set_index("year")
+    assert t.loc[2022, "months_compared"] == 7                       # China Jun-Dec <-> Pakistan Jul-Jan
+    assert t.loc[2022, "pk_value_compared"] / t.loc[2022, "cn_value_compared"] == pytest.approx(1.05)
+    # without the code and lag matching, the calendar-year ratio would look like a large shortfall
+    r = estimate.reconcile_annual(tidy(recs)).set_index("year")
+    assert r.loc[2022, "calendar_year_ratio"] < 0.6
+    assert r.loc[2022, "value_gap_status"] == "within freight margin"
+
+
+def test_lagged_comparison_with_annual_only_china():
+    recs = ([rec("2025", 120.0, reporter=CN, partner=PK, flow="X")]
+            + series(2025, PK, CN, "M", 11.0, months=range(2, 13))
+            + [rec("202601", 11.0, reporter=PK, partner=CN, flow="M")])
+    t = estimate.lagged_comparison(tidy(recs)).set_index("year")
+    assert t.loc[2025, "months_compared"] == 12
+    assert t.loc[2025, "pk_value_compared"] == pytest.approx(132.0)
+    # missing January 2026 makes it not comparable
+    t2 = estimate.lagged_comparison(tidy(recs[:-1])).set_index("year")
+    assert t2.loc[2025, "months_compared"] == 0 and pd.isna(t2.loc[2025, "cn_value_compared"])
+
+
 def test_published_figure_outside_range_warns():
     pub = pd.DataFrame({"period_type": ["calendar_year", "calendar_year"], "period": [2024, 2025],
                         "published_gw": [30.0, 10.0], "source": ["A", "B"],
@@ -82,3 +177,4 @@ def test_shipping_lag_recovers_a_known_one_month_delay():
     recs += [rec((p + 1).strftime("%Y%m"), v, reporter=PK, partner=CN, flow="M") for p, v in zip(months, vals)]
     lag = estimate.shipping_lag(tidy(recs), start="202301")
     assert lag.loc[lag["correlation"].idxmax(), "lag_months"] == 1
+    assert lag.loc[lag["correlation_of_changes"].idxmax(), "lag_months"] == 1

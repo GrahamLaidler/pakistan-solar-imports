@@ -1,0 +1,84 @@
+---
+title: "Data quality"
+---
+
+{{< include _setup.qmd >}}
+
+Every run of the pipeline checks the data before anything is published. **Errors stop publication.** Warnings are features of the source data that users should know about. Each check has an automated test confirming it fails on deliberately broken data.
+
+## Problems found in the source data
+
+### Pakistan's weights are calculated from value
+
+Comtrade marks Pakistan's weights as estimated. In practice every monthly weight is the value multiplied by one of a few fixed rates, such as 0.3447 kg per US dollar in every month of 2024. China's reported weights vary from month to month as prices and products change.
+
+```{ojs}
+//| echo: false
+kgusd = tradeLong
+  .filter(d => d.freq === "M" && d.hs_code === "854143" && d.flow !== "" &&
+    ((d.reporter === "PAK" && d.partner === "CHN") || (d.reporter === "CHN" && d.partner === "PAK")) &&
+    d.net_weight_kg > 0 && d.value_usd > 0)
+  .map(d => ({...d, date: new Date(Date.UTC(d.year, d.month - 1, 1)), kg_per_usd: d.net_weight_kg / d.value_usd,
+              who: d.reporter === "CHN" ? "China (reported)" : "Pakistan (estimated)"}))
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1-line"></i>China's reported weight per dollar</span><span><i class="s2-line"></i>Pakistan's estimated weight per dollar</span></div>
+${Plot.plot({
+  width: chartWidth, height: 280, marginLeft: 48,
+  x: {label: null, type: "utc"},
+  y: {label: "kg per US$", grid: true, zero: true},
+  marks: [
+    Plot.lineY(kgusd.filter(d => d.reporter === "CHN"), {x: "date", y: "kg_per_usd", strokeWidth: 2, className: "s1-stroke"}),
+    Plot.lineY(kgusd.filter(d => d.reporter === "PAK"), {x: "date", y: "kg_per_usd", strokeWidth: 2, curve: "step-after", className: "s2-stroke"}),
+    Plot.ruleY([0]),
+    Plot.tip(kgusd, Plot.pointer({x: "date", y: "kg_per_usd",
+      title: d => `${d.who}, ${d3.utcFormat("%b %Y")(d.date)}: ${d3.format(".4f")(d.kg_per_usd)} kg per US$`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">Solar modules (HS 854143), monthly. Pakistan's line moves in flat steps because its weights are derived from value; China's moves continuously because its weights are measured.</p>
+
+### Pakistan switched product codes in the middle of 2022
+
+Pakistan reported January–June 2022 under the old combined code and July–December under the new solar module code. Its annual record for 2022 contains only the new code, so it covers half the year. The pipeline rebuilds 2022 from the monthly records.
+
+### Pakistan's item counts have implausible spikes
+
+Value per panel is normally about US$60. In some months Pakistan's records imply about US$1–8, for example 96 million "panels" in September 2025. Item counts are therefore not used.
+
+### Before 2022, item counts are meaningless for solar
+
+The old code combined solar products with LEDs, which are tiny and counted in their billions. Under the new codes, China's LED exports to Pakistan in 2024 were 1.4 billion items worth only about US$3 million.
+
+## Latest validation report
+
+Summary of the checks from the most recent run. "Info" records known features of the source data, such as months with no trade in minor product codes.
+
+```{ojs}
+//| echo: false
+issues = FileAttachment("data/processed/validation_report.json").json()
+summary = d3.rollups(issues, v => v.length, d => d.check, d => d.severity)
+  .flatMap(([check, sev]) => sev.map(([severity, n]) => ({check, severity, n})))
+  .sort((a, b) => d3.ascending(["error", "warning", "info"].indexOf(a.severity), ["error", "warning", "info"].indexOf(b.severity)) || d3.descending(a.n, b.n))
+html`<p><strong>${issues.filter(d => d.severity === "error").length} errors</strong>,
+${issues.filter(d => d.severity === "warning").length} warnings, ${issues.filter(d => d.severity === "info").length} info.</p>`
+```
+
+```{ojs}
+//| echo: false
+Inputs.table(summary, {header: {check: "Check", severity: "Severity", n: "Count"}, layout: "auto", rows: 20})
+```
+
+```{ojs}
+//| echo: false
+viewof q = Inputs.search(issues, {placeholder: "Search all findings, e.g. 'derived' or '2025'"})
+```
+
+```{ojs}
+//| echo: false
+sevOrder = ["error", "warning", "info"]
+html`<div class="findings-list"><table class="table table-sm">
+<thead><tr><th>Severity</th><th>Check</th><th>Detail</th></tr></thead>
+<tbody>${[...q].sort((a, b) => sevOrder.indexOf(a.severity) - sevOrder.indexOf(b.severity) || d3.ascending(a.check, b.check))
+  .map(d => html`<tr><td>${d.severity}</td><td>${d.check}</td><td>${d.message}</td></tr>`)}</tbody>
+</table></div>`
+```

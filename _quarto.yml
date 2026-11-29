@@ -1,0 +1,50 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - method.qmd
+    - data-quality.qmd
+    - data.qmd
+    - about.qmd
+  resources:
+    - data/processed/*.csv
+    - data/processed/*.json
+    - data/reference/*.csv
+
+website:
+  title: "Pakistan solar imports"
+  description: "How much solar has Pakistan imported from China? Reconciling both countries' trade records."
+  repo-url: https://github.com/GrahamLaidler/pakistan-solar-imports
+  repo-actions: [source, issue]
+  navbar:
+    left:
+      - href: index.qmd
+        text: Findings
+      - href: method.qmd
+        text: Method
+      - href: data-quality.qmd
+        text: Data quality
+      - href: data.qmd
+        text: Data
+      - href: about.qmd
+        text: About
+    right:
+      - icon: github
+        href: https://github.com/GrahamLaidler/pakistan-solar-imports
+        aria-label: GitHub repository
+  page-footer:
+    left: "Source: UN Comtrade; InfoLink Consulting. Analysis: Graham Laidler."
+    right: "Code MIT licence. Data subject to the UN Comtrade licence."
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    toc: true
+    toc-depth: 2
+    page-layout: article
+    smooth-scroll: true
+    lang: en-GB

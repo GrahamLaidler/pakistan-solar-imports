@@ -1,0 +1,24 @@
+```{ojs}
+//| echo: false
+//| output: false
+Plot = import("https://cdn.jsdelivr.net/npm/@observablehq/plot@0.6.17/+esm")
+num = (d) => Object.fromEntries(Object.entries(d).map(([k, v]) =>
+  [k, v === "" || v === null ? null : (isNaN(+v) || k === "period" || k === "hs_code" ? v : +v)]))
+capAnnual = (await FileAttachment("data/processed/capacity_annual.csv").csv()).map(num)
+capMonthly = (await FileAttachment("data/processed/capacity_monthly.csv").csv()).map(num)
+  .map(d => ({...d, date: new Date(Date.UTC(d.year, d.month - 1, 1))}))
+recon = (await FileAttachment("data/processed/reconciliation_annual.csv").csv()).map(num)
+published = (await FileAttachment("data/processed/comparison_published.csv").csv()).map(num)
+  .map(d => ({...d, period: +d.period}))
+calib = (await FileAttachment("data/processed/calibration_specific_power.csv").csv()).map(num)
+tradeLong = (await FileAttachment("data/processed/solar_trade_long.csv").csv()).map(num)
+lag = (await FileAttachment("data/processed/shipping_lag.csv").csv()).map(num)
+installed = (await FileAttachment("data/processed/comparison_installed.csv").csv()).map(num)
+fmt1 = d3.format(",.1f")
+fmt0 = d3.format(",.0f")
+pct = d3.format("+.0%")
+usdm = (v) => "$" + d3.format(",.0f")(v / 1e6) + "m"
+usdbn = (v) => "$" + d3.format(",.2f")(v / 1e9) + "bn"
+latest = capAnnual[capAnnual.length - 1]
+chartWidth = Math.min(width, 760)
+```

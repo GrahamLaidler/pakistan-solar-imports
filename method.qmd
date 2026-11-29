@@ -1,0 +1,122 @@
+---
+title: "Method"
+---
+
+{{< include _setup.qmd >}}
+
+## Data
+
+All trade data come from [UN Comtrade](https://comtradeplus.un.org/) through its API. The pipeline downloads annual and monthly records from 2017 for:
+
+- China's exports to Pakistan, and Pakistan's imports from China: the same trade recorded by each side
+- each country's trade with the whole world, used for calibration and consistency checks.
+
+Customs records classify goods by Harmonized System (HS) product codes. Solar panels changed code in 2022:
+
+| Period | Code | Covers |
+|---|---|---|
+| Before 2022 | 854140 | Solar cells, solar modules **and** LEDs combined |
+| From 2022 | 854143 | Solar modules (panels) only |
+| From 2022 | 854142 | Solar cells not assembled into modules |
+| From 2022 | 854141 | LEDs |
+
+Comtrade also returns breakdowns, for example by mode of transport, next to each total. The pipeline keeps only the totals, so nothing is counted twice.
+
+## From weight to generating capacity
+
+Customs records give value and weight, not the generating capacity (in watts) that energy analysis needs. The conversion uses **specific power**, the watts of panel capacity per kilogram of panel.
+
+**1. Calibrate specific power each year** on China's exports to the whole world. InfoLink Consulting publishes China's total module exports in GW, based on Chinese customs data. Dividing this by Comtrade's total export weight gives the average watts per kilogram that year:
+
+```{ojs}
+//| echo: false
+Inputs.table(calib.filter(d => d.year >= 2022), {
+  columns: ["year", "china_module_exports_gw", "net_weight_kg", "w_per_kg", "usd_per_w"],
+  header: {year: "Year", china_module_exports_gw: "China's exports (GW)", net_weight_kg: "Export weight (thousand t)",
+           w_per_kg: "W per kg", usd_per_w: "US$ per W"},
+  format: {year: d => String(d), net_weight_kg: d => fmt0(d / 1e6), w_per_kg: d => d3.format(".1f")(d), usd_per_w: d => d3.format(".3f")(d)},
+  layout: "auto"
+})
+```
+
+The calibrated values, 17.6–20.4 W/kg, match datasheets for current panels: for example, a 580 W panel weighing 28–32 kg gives 18–21 W/kg.
+
+The calibration also moves more between years than technology change would explain (up 16% from 2022 to 2023, then down 7%), which suggests some mismatch in scope or timing between InfoLink's totals and Comtrade's weights. China's world weights for January–April 2022 and July 2023 are Comtrade estimates rather than reported figures; they look consistent with neighbouring months.
+
+**2. Convert China's export weight to Pakistan** into capacity: weight × that year's W/kg. The range is ±10%, about how much the calibration varies between years. It is illustrative rather than a statistical confidence interval: it does not separately allow for panels sent to Pakistan being heavier or lighter per watt than China's average, for errors in reported weights, or for errors in InfoLink's totals, so the true uncertainty is larger.
+
+**3. Cross-check with value.** Dividing China's export value to Pakistan by China's average price per watt gives a second estimate. This is not independent of the first: InfoLink's total cancels out, so the comparison only checks whether panels sent to Pakistan have the same value per kilogram as China's exports overall. They do, within 2–8%. The value-based estimate is lower in every year, which could mean Pakistan buys panels that are cheaper or heavier per watt than average; if so, the weight-based estimates would be slightly too high.
+
+**4. Compare with published estimates.** Each published figure must fall inside our range, otherwise the pipeline raises a warning. Currently all four comparisons pass (see [Findings](index.qmd)). These published figures are also derived from Chinese customs data, so this checks consistency of processing rather than providing independent evidence.
+
+### How this differs from Ember's export figures
+
+Ember's [China solar exports data](https://ember-energy.org/data/china-solar-exports-data) use China's own customs releases rather than UN Comtrade. Ember converts export value to capacity by dividing it by InfoLink's average monthly price per watt ([methodology](https://files.ember-energy.org/public-downloads/ember_china_solar_exports_methodology_v4.pdf)). This project differs in four ways:
+
+- **Weight, not price.** The main estimate uses China's export weight, so it does not depend on Pakistan paying the average world price. Value divided by price is used here only as a cross-check (step 3).
+- **Start year.** China's national 8-digit product codes separate solar cells from LEDs before 2022, so Ember's series starts in 2017. The 6-digit codes in UN Comtrade do not, so estimates here start in 2022.
+- **Both sides of the trade.** Pakistan's import records are compared with China's export records and checked for quality.
+- **A range.** Each estimate has a ±10% range rather than a single figure.
+
+For 2024 the two agree closely: 17.0 GW (Ember) against 17.3 GW here.
+
+## Comparing shipments with installed capacity
+
+Shipments are compared with estimates of installed capacity that do not use trade data:
+
+| Source | Method | Date | Estimate |
+|---|---|---|---|
+| TransitionZero | High-resolution satellite images of sample areas, scaled to the whole country | June 2025 | 27.5 GW (22.6–32.5) |
+| PRIED | Survey of about 5,300 households and businesses, scaled to the whole country | June 2025 | 33 GW |
+| Net-metering register | Systems registered with distribution companies | September 2025 | 6.8 GW |
+
+Renewables First's 38 GW combines these with import data, and Ember's 47 GW is cumulative exports from China, so neither is independent of trade data. Sources are listed in [data/reference](https://github.com/GrahamLaidler/pakistan-solar-imports/blob/main/data/reference/installed_capacity_estimates.csv).
+
+To compare at the same date, monthly shipments are summed from January 2022. China has reported only an annual total for 2025, so it has to be spread across months. Two splits are used:
+
+- **In line with Pakistan's imports:** in proportion to Pakistan's monthly import values one month later (the shipping lag). This puts 78% of 2025's shipments in January–June. It assumes the price per watt was roughly constant within 2025, and it relies on Pakistan's latest months, which look incomplete (the automated checks flag November 2025 to January 2026 as unusually low).
+- **Evenly:** one twelfth per month.
+
+The shipment range runs from the low end of the lower split to the high end of the higher one, and the central figure is the midpoint of the two splits. The gap with each installed estimate is given as a range, from the lowest shipments minus the highest installed figure to the highest shipments minus the lowest installed figure. Panels shipped before 2022 are not included, because modules had no product code of their own then.
+
+The pipeline raises a warning if a trade-independent estimate exceeds the upper end of shipments since 2022, which would mean many panels came from before 2022 or from other countries, or the shipment estimates are too low. It also records the size of the gap whenever shipments exceed an installed estimate.
+
+The installed estimates may also cover less than the shipments do: surveys of households and businesses, and satellite samples of built-up areas, may miss farm pumps, utility-scale plants and off-grid kits.
+
+### Why published generation figures are not used
+
+Estimates of the electricity distributed solar generates, such as 51 TWh in 2024–25 (Renewables First), are calculated as estimated capacity × an assumed capacity factor (16.7%, less 10% curtailment for off-grid and behind-the-meter systems). Comparing them with our shipments would only compare assumptions. Grid data show that solar is cutting demand, such as midday demand troughs in Lahore, but they don't yet give a national measurement.
+
+### Why start in 2022?
+
+Before 2022, solar modules shared a code with cells and LEDs, and China's weights for 2021 are themselves Comtrade estimates. Calibrating 2021 gives an implausible 14 W/kg, so capacity estimates start in 2022. (A few months of China's world weights in 2022 and 2023 are also estimates; see step 1.)
+
+### Why use only China's records for volume?
+
+Pakistan's weights are calculated from value (see [Data quality](data-quality.qmd)), so they add no information about physical volume. China reports its weights directly.
+
+## Comparing the two sides
+
+For each year, the pipeline compares Pakistan's import value with China's export value:
+
+- **Valuation:** Imports are valued including cost, insurance and freight (CIF); exports are valued "free on board" (FOB), without them. So Pakistan's figure would normally be 0–10% above China's.
+- **Like for like:** Each month of China's exports is compared with Pakistan's imports one month later (the shipping lag), and only where both sides use the same product code. In 2022, Pakistan used the old combined code until June while China used the modules-only code, so only June–December exports are compared. Where China has only an annual record (2025), it is compared with Pakistan's imports from February of that year to January of the next.
+- **Shortfall and excess:** Any gap below that range is reported as a *shortfall*, and any gap above it as an *excess*.
+- **Calendar-year totals** are also kept for reference. They are built from the 12 monthly records where all are available, which captures Pakistan's mid-2022 code switch that its annual record misses.
+
+The shipping lag is estimated by correlating China's monthly exports with Pakistan's imports 0–3 months later, both on the values and on month-to-month changes. Changes remove the shared upward trend, so they are the stricter test:
+
+```{ojs}
+//| echo: false
+Inputs.table(lag, {header: {lag_months: "Lag (months)", n_months: "Months compared", correlation: "Correlation",
+  correlation_of_changes: "Correlation of changes"},
+  format: {correlation: d => d3.format(".2f")(d), correlation_of_changes: d => d3.format(".2f")(d)}, layout: "auto"})
+```
+
+## Limitations
+
+- **Shipments are not installations.** Panels may be stockpiled, re-exported (for example to Afghanistan), or installed months later.
+- **Only trade with China is covered.** China supplies over 99% of Pakistan's recorded solar module imports by value.
+- **The calibration depends on InfoLink's export totals.** These are reported in industry press, not an official statistical release. Customs records don't count watts, so these totals are themselves estimates, made by a method that isn't published.
+- **The ranges understate the uncertainty.** They cover variation in the calibration only (step 2).
+- **Latest figures will be revised.** Comtrade revises recent data as countries update their submissions; the pipeline re-downloads everything each month.

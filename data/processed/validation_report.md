@@ -1,4 +1,4 @@
-# Validation report
+*Validation report generated 2026-11-29.*
 
 | Severity | Check | Detail |
 |---|---|---|
@@ -15,6 +15,9 @@
 | warning | monthly_vs_annual | CHN->PAK X 854142 2022: months sum to 26.5m USD vs annual 27.6m (-4.2%) |
 | warning | monthly_vs_annual | CHN->W00 X 854141 2022: months sum to 3,437.2m USD vs annual 3,565.8m (-3.6%) |
 | warning | monthly_vs_annual | CHN->W00 X 854149 2022: months sum to 731.9m USD vs annual 859.4m (-14.8%) |
+| warning | recent_months_low | CHN->PAK X 854143: months ['202409', '202410'] below 25% of the median of the previous 12 months (142.4m USD); possibly incomplete or not yet revised |
+| warning | recent_months_low | PAK->CHN M 854143: months ['202511', '202512', '202601'] below 25% of the median of the previous 12 months (164.1m USD); possibly incomplete or not yet revised |
+| warning | recent_months_low | PAK->W00 M 854143: months ['202511', '202512', '202601'] below 25% of the median of the previous 12 months (165.1m USD); possibly incomplete or not yet revised |
 | warning | unit_value_outliers | PAK->CHN M 854143 202209: 1.73 USD per item vs series median 59.48 (quantity 14,792,316 items looks wrong) |
 | warning | unit_value_outliers | PAK->CHN M 854143 202210: 1.90 USD per item vs series median 59.48 (quantity 14,659,554 items looks wrong) |
 | warning | unit_value_outliers | PAK->CHN M 854143 202308: 8.00 USD per item vs series median 59.48 (quantity 9,790,501 items looks wrong) |
@@ -25,6 +28,9 @@
 | warning | unit_value_outliers | PAK->W00 M 854143 202308: 8.00 USD per item vs series median 59.52 (quantity 9,790,811 items looks wrong) |
 | warning | unit_value_outliers | PAK->W00 M 854143 202309: 6.75 USD per item vs series median 59.52 (quantity 11,166,636 items looks wrong) |
 | warning | unit_value_outliers | PAK->W00 M 854143 202509: 1.34 USD per item vs series median 59.52 (quantity 95,748,253 items looks wrong) |
+| info | installed_comparison | Official net-metering register (2025-09): panels shipped since 2022 exceed this installed estimate by 31.9-45.2 GW |
+| info | installed_comparison | PRIED (2025-06): panels shipped since 2022 exceed this installed estimate by 1.3-15.1 GW |
+| info | installed_comparison | TransitionZero (2025-06): panels shipped since 2022 exceed this installed estimate by 1.8-25.5 GW |
 | info | monthly_completeness | CHN->PAK X 854141 2025: annual data only, no monthly records |
 | info | monthly_completeness | CHN->PAK X 854142 2025: annual data only, no monthly records |
 | info | monthly_completeness | CHN->PAK X 854143 2025: annual data only, no monthly records |
