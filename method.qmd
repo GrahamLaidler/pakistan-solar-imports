@@ -69,13 +69,13 @@ Shipments are compared with estimates of installed capacity that do not use trad
 
 | Source | Method | Date | Estimate |
 |---|---|---|---|
-| TransitionZero | High-resolution satellite images of sample areas, scaled to the whole country | 2025 (published October 2025) | 27.5 GW (22.6–32.5) |
-| PRIED | Survey of about 5,300 households and businesses, scaled to the whole country | 2025 (published October 2025) | 33 GW |
-| Net-metering register | Systems registered with distribution companies | September 2025 | 6.8 GW |
+| [TransitionZero](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) | High-resolution satellite images of sample areas, scaled to the whole country | 2025 (published October 2025) | 27.5 GW (22.6–32.5) |
+| [PRIED](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) | Survey of about 5,300 households and businesses, scaled to the whole country | 2025 (published October 2025) | 33 GW |
+| [Net-metering register](https://www.pv-magazine.com/2026/01/20/pakistans-installed-pv-capacity-estimated-above-27-gw/) | Systems registered with distribution companies | September 2025 | 6.8 GW |
 
-Renewables First's 38 GW combines these with import data, and Ember's 47 GW is cumulative exports from China, so neither is independent of trade data. Sources are listed in [data/reference](https://github.com/GrahamLaidler/pakistan-solar-imports/blob/main/data/reference/installed_capacity_estimates.csv).
+The chart also shows Ember's 47 GW, cumulative exports from China to June 2025, which is trade-based like this estimate. Sources are listed in [data/reference](https://github.com/GrahamLaidler/pakistan-solar-imports/blob/main/data/reference/installed_capacity_estimates.csv).
 
-[Ember's comparison of these estimates](https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/) is dated June 2025, the end of Pakistan's 2024–25 financial year, and Renewables First's and Ember's own figures refer to that date. TransitionZero and PRIED published their estimates in October 2025 without stating a precise reference date, so they are compared with shipments to June 2025 as well. If they in fact describe later in 2025, more panels would have been shipped by then, and the gap would be larger than shown.
+[Ember's comparison of these estimates](https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/) is dated June 2025, the end of Pakistan's 2024–25 financial year, and Ember's own figure refers to that date. TransitionZero and PRIED published their estimates in October 2025 without stating a precise reference date, so they are compared with shipments to June 2025 as well. If they in fact describe later in 2025, more panels would have been shipped by then, and the gap would be larger than shown.
 
 To compare at the same date, monthly shipments are summed from January 2022. UN Comtrade has only China's annual total for 2025, so it is spread across months in proportion to Pakistan's monthly import values in UN Comtrade one month later (the shipping lag). This assumes the price per watt was roughly constant within 2025. It puts about three-quarters of 2025's shipments in January–June.
 
@@ -89,7 +89,7 @@ The shipments compared here start in January 2022, because before then UN Comtra
 
 The pipeline raises a warning if a trade-independent estimate exceeds the upper end of shipments since 2022, which would mean many panels came from before 2022 or from other countries, or the shipment estimates are too low. It also records the size of the gap whenever shipments exceed an installed estimate.
 
-The installed estimates may also cover less than the shipments do: surveys of households and businesses, and satellite samples of built-up areas, may miss farm pumps, utility-scale plants and off-grid kits.
+The two installed estimates cover distributed solar: homes, businesses, industry and farms (including ground-mounted panels for irrigation pumps), and off-grid as well as grid-connected systems. They leave out large utility-scale plants, which they put at 0.7 GW (PRIED, from Ministry of Energy figures) to 1.5 GW (TransitionZero), much of it built before 2022. Adding these would narrow the gap only slightly.
 
 ### Why published generation figures are not used
 
