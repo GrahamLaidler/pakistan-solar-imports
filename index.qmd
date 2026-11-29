@@ -84,9 +84,6 @@ Possible reasons for these differences, which the data can't separate:
 - **Samples that don't represent the whole country.** Both installed estimates scale up a sample of satellite images or surveyed households and businesses. An unrepresentative sample, for example too few rural areas, would make the national total too low or too high.
 - **Utility-scale plants.** The satellite and survey studies count only distributed solar on homes, businesses, industry and farms, not large utility-scale plants, which our shipments include. The studies themselves put Pakistan's utility-scale capacity at only 0.7–1.5 GW, much of it built before 2022, so leaving it out explains little of the gap.
 - **Converting weight rather than value.** Panels sent to Pakistan are worth slightly less per kilogram than China's exports overall, so converting by weight gives more watts than converting by value. Either Pakistan pays less per watt than average, which would make price-based estimates such as Ember's too low, or its panels are heavier for their power, which would make this estimate too high. The overall level of this estimate also depends on InfoLink's total for China ([Method](method.qmd#limitations)).
-
-Published estimates of the electricity distributed solar generates, such as 51 TWh in 2024–25, are not used, because they are calculated from capacity estimates ([Method](method.qmd#installed-comparison)).
-
 ## Shipments have grown rapidly since 2022
 
 ```{ojs}
