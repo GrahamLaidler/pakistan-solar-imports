@@ -1,0 +1,32 @@
+<script>
+// When a link points at a section (page.html#section), charts and tables load after the
+// browser's own jump and push the section down. Keep the section in view until the page
+// stops moving (or the reader scrolls), then briefly highlight it.
+(function () {
+  function goToSection() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    if (!el || el.tagName !== "SECTION") return;
+    var navbar = document.querySelector("#quarto-header");
+    var offset = (navbar ? navbar.offsetHeight : 0) + 12;
+    var last = null, stable = 0, tries = 0, readerScrolled = false;
+    function stop() { readerScrolled = true; }
+    window.addEventListener("wheel", stop, { once: true });
+    window.addEventListener("touchstart", stop, { once: true });
+    window.addEventListener("keydown", stop, { once: true });
+    var timer = setInterval(function () {
+      tries++;
+      var top = Math.round(el.getBoundingClientRect().top + window.scrollY - offset);
+      if (top === last) { stable++; } else { stable = 0; last = top; if (!readerScrolled) window.scrollTo(0, top); }
+      if (stable >= 4 || tries > 80 || readerScrolled) {
+        clearInterval(timer);
+        el.classList.remove("section-flash");
+        void el.offsetWidth;  // restart the animation
+        el.classList.add("section-flash");
+      }
+    }, 150);
+  }
+  window.addEventListener("load", goToSection);
+  window.addEventListener("hashchange", goToSection);
+})();
+</script>

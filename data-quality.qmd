@@ -8,7 +8,7 @@ Every run of the pipeline checks the data before anything is published. **Errors
 
 ## Problems found in the source data
 
-### Pakistan's weights are calculated from value
+### Pakistan's weights are calculated from value {#pakistan-weights}
 
 Comtrade marks Pakistan's weights as estimated. In practice every monthly weight is the value multiplied by one of a few fixed rates, such as 0.3447 kg per US dollar in every month of 2024. China's reported weights vary from month to month as prices and products change.
 

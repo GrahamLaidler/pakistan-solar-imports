@@ -47,4 +47,6 @@ format:
     toc-depth: 2
     page-layout: article
     smooth-scroll: true
+    anchor-sections: false
+    include-after-body: _section-link.html
     lang: en-GB
