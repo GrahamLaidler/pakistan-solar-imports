@@ -100,7 +100,7 @@ uv run python -m pytest
 
 ## Website and monthly updates
 
-The website is a [Quarto](https://quarto.org/) site (`*.qmd` files) with [Observable Plot](https://observablehq.com/plot/) charts that read the CSV files in `data/processed/`. To preview it locally: `quarto render`, then open `_site/index.html` through a local web server.
+The website is a [Quarto](https://quarto.org/) site (`*.qmd` files) with [Observable Plot](https://observablehq.com/plot/) charts that read the CSV files in `data/processed/`. To preview it locally: `quarto render`, then `uv run python scripts/serve.py` and open <http://127.0.0.1:8765>. The preview server tells the browser not to cache files, so a reload always shows the latest render.
 
 A GitHub Actions workflow ([update-and-publish.yml](.github/workflows/update-and-publish.yml)):
 

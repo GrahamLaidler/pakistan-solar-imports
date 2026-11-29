@@ -98,8 +98,11 @@ Published estimates of how much electricity distributed solar generates, such as
 //| echo: false
 annualBars = capAnnual.map(d => ({...d, start: new Date(Date.UTC(d.year, 0, 1)), end: new Date(Date.UTC(d.year + 1, 0, 1)),
   avg: d.gw_central / 12}))
+reported = shipFilled.filter(d => !d.allocated)
+firstAllocated = shipFilled.findIndex(d => d.allocated)
+allocated = firstAllocated > 0 ? shipFilled.slice(firstAllocated - 1).filter((d, i) => i === 0 || d.allocated) : []
 html`<div class="chart-card">
-<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
+<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-dash-key"></i>Monthly estimate, annual total split by Pakistan's imports</span><span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
 ${Plot.plot({
   width: chartWidth, height: 320, marginLeft: 48, marginTop: 24,
   x: {label: null, type: "utc"},
@@ -108,14 +111,15 @@ ${Plot.plot({
     Plot.rectY(annualBars, {x1: "start", x2: "end", y1: 0, y2: "avg", insetLeft: 1, insetRight: 1, className: "annual-fill"}),
     Plot.text(annualBars, {x: d => new Date((d.start.getTime() + d.end.getTime()) / 2), frameAnchor: "top",
       text: d => `${d.year}: ${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
-    Plot.areaY(capMonthly, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
-    Plot.lineY(capMonthly, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
+    Plot.areaY(shipFilled, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
+    Plot.lineY(reported, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
+    Plot.lineY(allocated, {x: "date", y: "gw_central", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
     Plot.ruleY([0]),
-    Plot.tip(capMonthly, Plot.pointerX({x: "date", y: "gw_central",
-      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})`}))
+    Plot.tip(shipFilled, Plot.pointerX({x: "date", y: "gw_central",
+      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nChina's annual total split by Pakistan's imports" : ""}`}))
   ]
 })}</div>`
 ```
-<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd). China has reported only an annual total for 2025, so there is no monthly line for that year.</p>
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records.</p>
 
 These are **shipments, not installations**: panels can be stockpiled, re-exported or installed months later. The annual figures are consistent with other trade-based estimates for the same periods (see [Method](method.qmd)).

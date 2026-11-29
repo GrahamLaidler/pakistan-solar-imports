@@ -64,6 +64,7 @@ body.quarto-dark {
 .legend i.s2-line { height: 3px; border-radius: 2px; background: var(--series-2); }
 .legend i.s1-band-key { background: var(--series-1-band); }
 .legend i.s2-band-key { background: var(--series-2-band); }
+.legend i.s1-dash-key { width: 16px; height: 0; border-radius: 0; border-top: 3px dashed var(--series-1); background: none; }
 .legend i.annual-key { background: var(--annual-bar); border: 1px solid var(--border); }
 .legend i.dot2 { width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); }
 
