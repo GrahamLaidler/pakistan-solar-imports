@@ -62,6 +62,8 @@ section.section-flash > h2, section.section-flash > h3 { animation: target-flash
 .ink-stroke line, .ink-stroke path { stroke: var(--ink-secondary); }
 .annual-fill rect { fill: var(--annual-bar); }
 .ink-text text { fill: var(--ink-secondary); }
+.s1-text text { fill: var(--series-1); }
+.label-text text { fill: var(--ink-primary); }
 .surface-ring circle { stroke: var(--chart-surface); }
 
 /* Legend */

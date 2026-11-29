@@ -46,30 +46,34 @@ The satellite and survey estimates measure what has been installed, but only fro
 ship = installed.find(d => d.as_of === "2025-06")
 tz = installed.find(d => d.source === "TransitionZero")
 pr = installed.find(d => d.source === "PRIED")
+ourLabel = "This project"
 instRows = [
-  {label: "This project: shipped Jan 2022 – Jun 2025", kind: "shipped", gw: ship.shipped_since_2022_gw_central,
-   lo: ship.shipped_since_2022_gw_low, hi: ship.shipped_since_2022_gw_high, method: "China's export weights (UN Comtrade)", as_of: "Jun 2025"},
-  ...installed.map(d => ({label: d.source === "Ember" ? "Ember: shipped, all years" : `${d.source}: installed`,
+  {label: ourLabel, kind: "shipped", gw: ship.shipped_since_2022_gw_central,
+   lo: ship.shipped_since_2022_gw_low, hi: ship.shipped_since_2022_gw_high,
+   method: "China's export weights (UN Comtrade), shipped January 2022 to June 2025"},
+  ...installed.map(d => ({label: d.source === "Official net-metering register" ? "Net-metering register" : d.source,
     kind: d.source === "Ember" ? "shipped" : "installed", gw: d.gw_central, lo: d.gw_low, hi: d.gw_high,
-    method: d.method, as_of: d3.utcFormat("%b %Y")(new Date(d.as_of + "-01"))}))
-]
+    method: d.method}))
+].sort((a, b) => d3.descending(a.gw, b.gw))
 html`<div class="chart-card">
 <div class="legend"><span><i class="s1"></i>Panels shipped from China</span><span><i class="s2"></i>Installed capacity (other methods)</span></div>
 ${Plot.plot({
-  width: chartWidth, height: 270, marginLeft: Math.min(270, chartWidth * 0.45), marginRight: 20,
+  width: chartWidth, height: 260, marginLeft: 150, marginRight: 20, marginBottom: 34, style: {fontSize: "12px"},
   x: {label: "GW", grid: true, zero: true, nice: true},
-  y: {label: null, domain: instRows.map(d => d.label)},
+  y: {label: null, domain: instRows.map(d => d.label), axis: null},
   marks: [
+    Plot.axisY({tickSize: 0, fontSize: 13, tickPadding: 8, tickFormat: d => d === ourLabel ? "" : d, className: "label-text"}),
+    Plot.axisY([ourLabel], {tickSize: 0, fontSize: 13, tickPadding: 8, fontWeight: 700, className: "s1-text"}),
     Plot.ruleY(instRows.filter(d => d.lo != null && d.hi != null), {y: "label", x1: "lo", x2: "hi", strokeWidth: 2, className: "ink-stroke"}),
     Plot.dot(instRows.filter(d => d.kind === "shipped"), {y: "label", x: "gw", r: 6, className: "s1-fill surface-ring"}),
     Plot.dot(instRows.filter(d => d.kind === "installed"), {y: "label", x: "gw", r: 6, className: "s2-fill surface-ring"}),
     Plot.ruleX([0]),
     Plot.tip(instRows, Plot.pointerY({y: "label", x: "gw",
-      title: d => `${d.label} (${d.as_of}): ${fmt1(d.gw)} GW${d.lo != null && d.hi != null ? ` (range ${fmt1(d.lo)}–${fmt1(d.hi)})` : ""}\nMethod: ${d.method}`}))
+      title: d => `${d.label}: ${fmt1(d.gw)} GW${d.lo != null && d.hi != null ? ` (range ${fmt1(d.lo)}–${fmt1(d.hi)})` : ""}\n${d.kind === "shipped" ? "Shipped" : "Installed"}. Method: ${d.method}`}))
   ]
 })}</div>`
 ```
-<p class="chart-note">Ember's figure is for June 2025, the end of Pakistan's 2024–25 financial year. TransitionZero and PRIED published theirs in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025. The net-metering register is for September 2025. Our figure covers January 2022 to June 2025; Ember's covers all years.</p>
+<p class="chart-note">Dates: Ember's figure covers all panels shipped from China up to June 2025, the end of Pakistan's 2024–25 financial year; this project's covers January 2022 to June 2025. TransitionZero and PRIED published their estimates in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025. The net-metering register is for September 2025. Lines show ranges where published.</p>
 
 ```{ojs}
 //| echo: false
