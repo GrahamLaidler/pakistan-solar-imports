@@ -349,6 +349,21 @@ def compare_published(cap_annual: pd.DataFrame, cap_monthly: pd.DataFrame) -> pd
     return out
 
 
+MIN_CHINA_SHARE = 0.98             # the estimates cover only panels from China
+
+
+def china_share_of_imports(df: pd.DataFrame) -> pd.DataFrame:
+    """China's share of Pakistan's recorded solar panel imports by value, each year from 2022
+    (Pakistan's own records; annual totals from monthly records where complete)."""
+    from .config import REEXPORT_FIRST_YEAR
+    cn = annual_best(df, "PAK", "CHN", "M")[["year", "value_usd"]].rename(columns={"value_usd": "imports_from_china_usd"})
+    w = annual_best(df, "PAK", "W00", "M")[["year", "value_usd"]].rename(columns={"value_usd": "imports_from_world_usd"})
+    out = w.merge(cn, on="year", how="left", validate="one_to_one")
+    out = out[out["year"] >= REEXPORT_FIRST_YEAR].reset_index(drop=True)
+    out["china_share"] = out["imports_from_china_usd"] / out["imports_from_world_usd"]
+    return out
+
+
 REEXPORT_MAX_SHARE = 0.02          # recorded re-exports above 2% of imports would change the estimates
 
 
@@ -381,10 +396,18 @@ MAX_METHOD_DISAGREEMENT = 0.15      # weight- vs value-based GW
 
 
 def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFrame | None = None,
-                    installed: pd.DataFrame | None = None, reexports: pd.DataFrame | None = None) -> list:
+                    installed: pd.DataFrame | None = None, reexports: pd.DataFrame | None = None,
+                    china_share: pd.DataFrame | None = None) -> list:
     """Sanity checks on stage 2 outputs, reported alongside the data checks."""
     from .validate import Issue
     issues = []
+    if china_share is not None:
+        for _, r in china_share.iterrows():
+            if pd.isna(r["china_share"]) or r["china_share"] < MIN_CHINA_SHARE:
+                issues.append(Issue("china_share", "warning",
+                                    f"{int(r['year'])}: China supplied {r['china_share']:.1%} of Pakistan's recorded "
+                                    f"solar panel imports (below {MIN_CHINA_SHARE:.0%}); imports from elsewhere "
+                                    f"are not in the estimates"))
     if reexports is not None:
         for _, r in reexports.iterrows():
             if r["reexport_share_of_imports"] > REEXPORT_MAX_SHARE:

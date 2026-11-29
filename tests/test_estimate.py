@@ -196,6 +196,18 @@ def test_reexports_compared_with_imports_and_large_ones_warn():
     assert checks2 == [("reexports", "warning", "2025")]                              # 5% > 2%
 
 
+def test_china_share_of_imports_warns_when_low():
+    good = tidy(series(2024, PK, CN, "M", 99.5) + series(2024, PK, W, "M", 100.0))
+    s = estimate.china_share_of_imports(good)
+    assert s.loc[0, "china_share"] == pytest.approx(0.995)
+    empty = pd.DataFrame({"year": [], "gw_central": [], "gw_value_crosscheck": []})
+    no_cal = pd.DataFrame({"year": [], "w_per_kg": []})
+    assert estimate.check_estimates(no_cal, empty, china_share=s) == []
+    low = estimate.china_share_of_imports(tidy(series(2024, PK, CN, "M", 90.0) + series(2024, PK, W, "M", 100.0)))
+    assert [(i.check, i.severity) for i in estimate.check_estimates(no_cal, empty, china_share=low)] == \
+        [("china_share", "warning")]
+
+
 def test_published_figure_outside_range_warns():
     pub = pd.DataFrame({"period_type": ["calendar_year", "calendar_year"], "period": [2024, 2025],
                         "published_gw": [30.0, 10.0], "source": ["A", "B"],
