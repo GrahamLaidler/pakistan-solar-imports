@@ -15,6 +15,7 @@ All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://g
 | [comparison_published.csv](data/processed/comparison_published.csv) | Our estimates compared with published shipment figures (also based on trade data) |
 | [comparison_installed.csv](data/processed/comparison_installed.csv) | Cumulative shipments since 2022 compared with installed-capacity estimates from satellite images, a survey and the net-metering register, with the gap as a range |
 | [shipments_monthly_filled.csv](data/processed/shipments_monthly_filled.csv) | Monthly GW shipped, with China's 2025 annual total split across months two ways (column `split`: `imports` or `even`; see Method) |
+| [reexports_annual.csv](data/processed/reexports_annual.csv) | Pakistan's recorded exports and re-exports of solar panels, and Afghanistan's recorded imports from Pakistan, compared with China's exports to Pakistan (blank = nothing reported) |
 | [shipping_lag.csv](data/processed/shipping_lag.csv) | Correlation between monthly exports and imports at lags of 0–3 months, on values and on month-to-month changes |
 | [solar_trade_long.csv](data/processed/solar_trade_long.csv) | The tidy UN Comtrade extract underlying everything: one row per period, reporter, partner, flow and product code |
 

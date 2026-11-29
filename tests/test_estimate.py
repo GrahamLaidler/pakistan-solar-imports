@@ -158,6 +158,25 @@ def test_lagged_comparison_with_annual_only_china():
     assert t2.loc[2025, "months_compared"] == 0 and pd.isna(t2.loc[2025, "cn_value_compared"])
 
 
+def test_reexports_compared_with_imports_and_large_ones_warn():
+    main = tidy(series(2024, CN, PK, "X", 100.0) + series(2025, CN, PK, "X", 100.0))   # 1,200 a year
+    small = tidy([rec("2024", 6.0, reporter=PK, partner=W, flow="X"),
+                  rec("2025", 12.0, reporter=PK, partner=W, flow="X"),
+                  rec("2025", 6.0, reporter=PK, partner=W, flow="RX")])
+    r = estimate.reexports_annual(small, main).set_index("year")
+    assert r.loc[2024, "reexport_share_of_imports"] == pytest.approx(0.005)
+    assert r.loc[2025, "reexport_share_of_imports"] == pytest.approx(0.015)          # exports + re-exports
+    empty = pd.DataFrame({"year": [], "gw_central": [], "gw_value_crosscheck": []})
+    no_cal = pd.DataFrame({"year": [], "w_per_kg": []})
+    checks = [(i.check, i.severity) for i in estimate.check_estimates(no_cal, empty, reexports=r.reset_index())]
+    assert checks == [("reexports", "info")]                                          # Afghanistan silent
+    large = tidy([rec("2025", 60.0, reporter=PK, partner=W, flow="X"),
+                  rec("2025", 6.0, reporter=("AFG", 4), partner=PK, flow="M")])
+    r2 = estimate.reexports_annual(large, main)
+    checks2 = [(i.check, i.severity, i.message[:4]) for i in estimate.check_estimates(no_cal, empty, reexports=r2)]
+    assert checks2 == [("reexports", "warning", "2025")]                              # 5% > 2%; AFG reported
+
+
 def test_published_figure_outside_range_warns():
     pub = pd.DataFrame({"period_type": ["calendar_year", "calendar_year"], "period": [2024, 2025],
                         "published_gw": [30.0, 10.0], "source": ["A", "B"],

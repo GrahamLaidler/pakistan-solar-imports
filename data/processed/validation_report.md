@@ -60,3 +60,4 @@
 | info | monthly_completeness | PAK->W00 M 854149 2023: minor code, months absent (probably no trade) [1] |
 | info | monthly_completeness | PAK->W00 M 854149 2024: minor code, months absent (probably no trade) [1] |
 | info | monthly_completeness | PAK->W00 M 854149 2025: minor code, months absent (probably no trade) [1, 2, 6] |
+| info | reexports | Afghanistan has reported no solar imports from Pakistan for 2022-2025 |

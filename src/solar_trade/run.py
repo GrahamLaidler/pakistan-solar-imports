@@ -15,7 +15,8 @@ import pandas as pd
 
 from . import comtrade, estimate, validate
 from .clean import tidy
-from .config import FIRST_YEAR, HS_CODES, PROCESSED_DIR, QUERIES, RAW_DIR
+from .config import (FIRST_YEAR, HS_CODES, PROCESSED_DIR, QUERIES, RAW_DIR, REEXPORT_FIRST_YEAR,
+                     REEXPORT_QUERIES)
 
 
 def download(refresh: bool, last_year: int) -> list[dict]:
@@ -37,6 +38,18 @@ def download(refresh: bool, last_year: int) -> list[dict]:
     return records
 
 
+def download_reexports(refresh: bool, last_year: int) -> list[dict]:
+    """Annual records for the re-export check (one call per query)."""
+    records: list[dict] = []
+    years = [str(y) for y in range(REEXPORT_FIRST_YEAR, last_year + 1)]
+    for q in REEXPORT_QUERIES:
+        res = comtrade.fetch_cached(RAW_DIR, q["name"], "A", q["reporter"], q["partner"], q["flow"],
+                                    years, ["854140", "854143"], refresh)
+        records += res["data"]
+        print(f"  {q['name']}: downloaded", flush=True)
+    return records
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--refresh", action="store_true", help="re-download raw data")
@@ -54,7 +67,10 @@ def main(argv: list[str] | None = None) -> int:
     cap_m = estimate.capacity_monthly(df)
     published = estimate.compare_published(cap, cap_m)
     installed = estimate.compare_installed(df)
-    issues += estimate.check_estimates(cal, cap, published, installed)
+    rx_records = download_reexports(args.refresh, this_year)
+    rx = tidy(rx_records) if rx_records else df.iloc[0:0]
+    reexports = estimate.reexports_annual(rx, df)
+    issues += estimate.check_estimates(cal, cap, published, installed, reexports)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(PROCESSED_DIR / "solar_trade_long.csv", index=False)
     (PROCESSED_DIR / "validation_report.md").write_text(
@@ -70,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     cap_m.to_csv(PROCESSED_DIR / "capacity_monthly.csv", index=False)
     published.to_csv(PROCESSED_DIR / "comparison_published.csv", index=False)
     installed.to_csv(PROCESSED_DIR / "comparison_installed.csv", index=False)
+    reexports.to_csv(PROCESSED_DIR / "reexports_annual.csv", index=False)
     pd.concat([estimate.monthly_shipments_filled(df, split=s) for s in estimate.SPLIT_METHODS],
               ignore_index=True).to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False)
     estimate.shipping_lag(df).to_csv(PROCESSED_DIR / "shipping_lag.csv", index=False)

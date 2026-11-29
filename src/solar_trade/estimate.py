@@ -328,15 +328,55 @@ def compare_published(cap_annual: pd.DataFrame, cap_monthly: pd.DataFrame) -> pd
     return out
 
 
+REEXPORT_MAX_SHARE = 0.02          # recorded re-exports above 2% of imports would change the estimates
+
+
+def reexports_annual(rx: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
+    """Pakistan's recorded exports and re-exports of solar panels (and Afghanistan's
+    recorded imports from Pakistan), compared with China's exports to Pakistan.
+
+    rx: tidy annual records from the re-export queries; df: the main tidy table.
+    A missing value means the country reported nothing for that flow and year."""
+    from .config import REEXPORT_FIRST_YEAR
+    cn = annual_best(df, "CHN", "PAK", "X")[["year", "value_usd"]].rename(columns={"value_usd": "china_exports_to_pakistan_usd"})
+    years = cn[cn["year"] >= REEXPORT_FIRST_YEAR]["year"].astype(int)
+    x = rx[(rx["freq"] == "A") & rx["hs_code"].isin(["854140", "854143"])]
+    def total(reporter, partner, flow):
+        s = x[(x["reporter"] == reporter) & (x["partner"] == partner) & (x["flow"] == flow)]
+        return s.groupby(s["year"].astype(int))["value_usd"].sum().rename(f"{reporter}_{flow}_{partner}")
+    out = pd.DataFrame({"year": years}).merge(cn, on="year", how="left", validate="one_to_one")
+    cols = {"pakistan_exports_to_world_usd": total("PAK", "W00", "X"),
+            "pakistan_reexports_to_world_usd": total("PAK", "W00", "RX"),
+            "pakistan_exports_to_afghanistan_usd": total("PAK", "AFG", "X"),
+            "afghanistan_imports_from_pakistan_usd": total("AFG", "PAK", "M")}
+    for name, s in cols.items():
+        out = out.merge(s.rename(name), left_on="year", right_index=True, how="left", validate="one_to_one")
+    out["reexport_share_of_imports"] = (out[["pakistan_exports_to_world_usd", "pakistan_reexports_to_world_usd"]]
+                                        .sum(axis=1, min_count=1).fillna(0)
+                                        / out["china_exports_to_pakistan_usd"])
+    return out
+
+
 PLAUSIBLE_W_PER_KG = (15.0, 25.0)   # crystalline silicon modules (datasheets ~18-21, best ~24)
 MAX_METHOD_DISAGREEMENT = 0.15      # weight- vs value-based GW
 
 
 def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFrame | None = None,
-                    installed: pd.DataFrame | None = None) -> list:
+                    installed: pd.DataFrame | None = None, reexports: pd.DataFrame | None = None) -> list:
     """Sanity checks on stage 2 outputs, reported alongside the data checks."""
     from .validate import Issue
     issues = []
+    if reexports is not None:
+        for _, r in reexports.iterrows():
+            if r["reexport_share_of_imports"] > REEXPORT_MAX_SHARE:
+                issues.append(Issue("reexports", "warning",
+                                    f"{int(r['year'])}: Pakistan's recorded solar exports are "
+                                    f"{r['reexport_share_of_imports']:.1%} of China's exports to Pakistan; "
+                                    f"consider subtracting them from the shipment estimates"))
+        if reexports["afghanistan_imports_from_pakistan_usd"].isna().all():
+            issues.append(Issue("reexports", "info",
+                                "Afghanistan has reported no solar imports from Pakistan for "
+                                f"{int(reexports['year'].min())}-{int(reexports['year'].max())}"))
     if installed is not None:
         for _, r in installed.iterrows():
             if pd.isna(r["shipped_since_2022_gw_central"]):

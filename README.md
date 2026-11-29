@@ -9,7 +9,8 @@ Pakistan's rooftop solar boom has largely happened outside official energy stati
 1. **Downloads** annual and monthly records, 2017 to the latest available, for:
    - China's exports to Pakistan and Pakistan's imports from China (the same trade, seen from both sides)
    - each country's trade with the world, for context and consistency checks
-   - HS code 854140 (before 2022: PV cells, modules and LEDs combined) and its HS 2022 replacements 854141 (LEDs), 854142 (PV cells), 854143 (PV modules) and 854149 (other).
+   - HS code 854140 (before 2022: PV cells, modules and LEDs combined) and its HS 2022 replacements 854141 (LEDs), 854142 (PV cells), 854143 (PV modules) and 854149 (other)
+   - for a re-export check (annual, from 2022): Pakistan's exports and re-exports of solar panels, and Afghanistan's imports from Pakistan.
 2. **Tidies** the records into one table (`data/processed/solar_trade_long.csv`), keeping only overall totals. Comtrade also returns breakdowns by customs procedure and transport mode, which would otherwise be double-counted.
 3. **Validates** the data and writes a report (`data/processed/validation_report.md`).
 
@@ -66,6 +67,8 @@ The pipeline also compares cumulative shipments with installed-capacity estimate
 - **Shipments:** about 41 GW (34–48 GW) shipped from January 2022 to June 2025.
 - **Installed:** TransitionZero's satellite-based estimate (27.5 GW) and PRIED's survey (33 GW) for the same date. These cover everything installed, including panels from before 2022.
 - **Gap:** about 8–13 GW on central figures, but anywhere from about 1 to 26 GW allowing for the ranges on both sides.
+
+Recorded re-exports are negligible: Pakistan's exports of solar panels were at most about $1m a year in 2022–2025 (under 0.1% of imports), and Afghanistan reported no imports from Pakistan ([reexports_annual.csv](data/processed/reexports_annual.csv)). The pipeline warns if recorded re-exports exceed 2% of imports.
 
 China has reported only an annual total for 2025, so it is split across months two ways: in proportion to Pakistan's monthly imports one month later, and evenly. The shipment range covers both. Published estimates of generation (for example 51 TWh in 2024–25) are not used, because they are calculated from capacity estimates with an assumed capacity factor.
 

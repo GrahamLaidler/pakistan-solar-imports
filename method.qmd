@@ -9,7 +9,8 @@ title: "Method"
 All trade data come from [UN Comtrade](https://comtradeplus.un.org/) through its API. The pipeline downloads annual and monthly records from 2017 for:
 
 - China's exports to Pakistan, and Pakistan's imports from China: the same trade recorded by each side
-- each country's trade with the whole world, used for calibration and consistency checks.
+- each country's trade with the whole world, used for calibration and consistency checks
+- Pakistan's exports and re-exports of solar panels, and Afghanistan's imports from Pakistan (annual, from 2022), to check for re-exports.
 
 Customs records classify goods by Harmonized System (HS) product codes. Solar panels changed code in 2022:
 
@@ -117,6 +118,8 @@ Inputs.table(lag, {header: {lag_months: "Lag (months)", n_months: "Months compar
 
 - **Shipments are not installations.** Panels may be stockpiled, re-exported (for example to Afghanistan), or installed months later.
 - **Only trade with China is covered.** China supplies over 99% of Pakistan's recorded solar module imports by value.
+- **Panels assembled in Pakistan are not counted.** Local factories assembling panels from imported cells would add capacity that module imports miss. China's recorded exports of loose solar cells to Pakistan were $28 million in 2022 and $1–13 million a year in 2023–2025, against $0.9–2.0 billion a year for modules. Cells cost less per watt than finished panels, so this could add a few per cent to capacity in 2022 and around 2% or less in later years. Pakistan records even fewer cell imports.
+- **Re-exports are not subtracted.** The pipeline downloads Pakistan's recorded exports and re-exports of solar panels, and Afghanistan's recorded imports from Pakistan ([reexports_annual.csv](data/processed/reexports_annual.csv)). Pakistan's were at most about $1 million a year in 2022–2025, under 0.1% of its imports from China, and Afghanistan reported none. If recorded re-exports ever exceed 2% of imports, the pipeline raises a warning. Informal cross-border trade isn't recorded.
 - **The calibration depends on InfoLink's export totals.** These are reported in industry press, not an official statistical release. Customs records don't count watts, so these totals are themselves estimates, made by a method that isn't published.
 - **The ranges understate the uncertainty.** They cover variation in the calibration only (step 2).
 - **Latest figures will be revised.** Comtrade revises recent data as countries update their submissions; the pipeline re-downloads everything each month.

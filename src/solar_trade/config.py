@@ -31,3 +31,15 @@ QUERIES = [
     {"name": "pakistan_imports_from_world", "reporter": PAKISTAN, "partner": WORLD, "flow": "M"},
     {"name": "china_exports_to_world", "reporter": CHINA, "partner": WORLD, "flow": "X"},
 ]
+
+AFGHANISTAN = 4
+REEXPORT_FIRST_YEAR = 2022  # modules have their own code from 2022
+
+# Re-export check (annual only): does Pakistan record selling panels on, and does
+# Afghanistan (the most likely destination) record buying them? "RX" = re-exports.
+REEXPORT_QUERIES = [
+    {"name": "pakistan_exports_to_world", "reporter": PAKISTAN, "partner": WORLD, "flow": "X"},
+    {"name": "pakistan_reexports_to_world", "reporter": PAKISTAN, "partner": WORLD, "flow": "RX"},
+    {"name": "pakistan_exports_to_afghanistan", "reporter": PAKISTAN, "partner": AFGHANISTAN, "flow": "X"},
+    {"name": "afghanistan_imports_from_pakistan", "reporter": AFGHANISTAN, "partner": PAKISTAN, "flow": "M"},
+]
