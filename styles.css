@@ -10,8 +10,10 @@
   --series-2: #eb6834;      /* Pakistan / published */
   --series-2-band: rgba(235, 104, 52, 0.16);
   --border: rgba(11, 11, 11, 0.10);
+  --annual-bar: #e4e2da;     /* neutral backdrop bars behind a line */
 }
 body.quarto-dark {
+  --annual-bar: #31312d;
   --chart-surface: #1a1a19;
   --ink-primary: #f0efec;
   --ink-secondary: #c3c2b7;
@@ -48,6 +50,8 @@ body.quarto-dark {
 .s2-stroke path, .s2-stroke line, .s2-stroke circle { stroke: var(--series-2); }
 .s2-band path, .s2-band rect { fill: var(--series-2-band); }
 .ink-stroke line, .ink-stroke path { stroke: var(--ink-secondary); }
+.annual-fill rect { fill: var(--annual-bar); }
+.ink-text text { fill: var(--ink-secondary); }
 .surface-ring circle { stroke: var(--chart-surface); }
 
 /* Legend */
@@ -60,6 +64,7 @@ body.quarto-dark {
 .legend i.s2-line { height: 3px; border-radius: 2px; background: var(--series-2); }
 .legend i.s1-band-key { background: var(--series-1-band); }
 .legend i.s2-band-key { background: var(--series-2-band); }
+.legend i.annual-key { background: var(--annual-bar); border: 1px solid var(--border); }
 .legend i.dot2 { width: 10px; height: 10px; border-radius: 50%; background: var(--series-2); }
 
 /* Stat tiles */

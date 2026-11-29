@@ -82,7 +82,7 @@ def test_annual_total_is_split_by_lagged_import_shares(monkeypatch, tmp_path):
     cal_file = tmp_path / "gw.csv"
     pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
     monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
-    f = estimate.monthly_shipments_filled(tidy(_two_year_records()))
+    f = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="imports")
     y25 = f[f["year"] == 2025].set_index("month")
     assert y25["gw_central"].sum() == pytest.approx(2.4)          # 120,000 t x 20 W/kg, kept intact
     assert y25["gw_central"].idxmax() == 2                         # Feb export <-> Mar import
@@ -100,6 +100,7 @@ def test_installed_comparison_and_warning(monkeypatch, tmp_path):
                   "scope": ["d"] * 3, "url": ["u"] * 3}).to_csv(inst_file, index=False)
     monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
     monkeypatch.setattr(estimate, "INSTALLED_FILE", inst_file)
+    monkeypatch.setattr(estimate, "EMBER_MONTHLY_FILE", _ember_file(tmp_path))
     comp = estimate.compare_installed(tidy(_two_year_records())).set_index("source")
     assert comp.loc["Satellite", "shipped_since_2022_gw_central"] == pytest.approx(2.0)  # all of 2024
     assert pd.isna(comp.loc["Future", "shipped_since_2022_gw_central"])
@@ -110,22 +111,42 @@ def test_installed_comparison_and_warning(monkeypatch, tmp_path):
     assert ("installed_comparison", "warning", "Satellite") in checks   # 9 GW installed > 2.2 GW shipped
     assert ("installed_comparison", "info", "Future") in checks
     assert ("installed_comparison", "info", "Survey") in checks         # shipments exceed 1 GW installed
-    # June 2025 falls in the annual-only year: range spans both splits, central is their midpoint
+    # June 2025 falls in the annual-only year: the estimate uses Pakistan's lagged imports
+    # (Feb-Jul 2025 imports = 170 of 230 for Feb 2025 - Jan 2026); China's own monthly
+    # pattern (all of 2025 in Jan-Jun in the fixture) is only a check
     s = comp.loc["Survey"]
-    assert s["shipped_gw_central_even_split"] == pytest.approx(2.0 + 1.2)
-    assert s["shipped_since_2022_gw_low"] == pytest.approx(min(s["shipped_gw_low_imports_split"],
-                                                               s["shipped_gw_low_even_split"]))
-    assert s["shipped_since_2022_gw_central"] == pytest.approx(
-        (s["shipped_gw_central_imports_split"] + s["shipped_gw_central_even_split"]) / 2)
+    assert s["shipped_since_2022_gw_central"] == pytest.approx(2.0 + 2.4 * 170 / 230)
+    assert s["shipped_gw_central_china_monthly_split"] == pytest.approx(2.0 + 2.4)
+    assert (s["shipped_since_2022_gw_low"], s["shipped_since_2022_gw_high"]) == pytest.approx(
+        (s["shipped_since_2022_gw_central"] * 0.9, s["shipped_since_2022_gw_central"] * 1.1))
     assert s["gap_gw_low"] == pytest.approx(s["shipped_since_2022_gw_low"] - 1.0)
+    assert s["shipped_before_2022_gw_ember"] == pytest.approx(0.5)
+    # the two splits disagree by far more than 5% here, so the check warns
+    assert ("split_check", "warning", "Survey") in checks
 
 
-def test_even_split_keeps_the_annual_total(monkeypatch, tmp_path):
+def _ember_file(tmp_path):
+    """Ember-style monthly reference: 0.5 GW in 2021; 2025 weight only in January-June."""
+    rows = [{"period": "202106", "year": 2021, "month": 6, "weight_kg": 1.0, "ember_gw": 0.5}]
+    rows += [{"period": f"2025{m:02d}", "year": 2025, "month": m, "weight_kg": 1.0 if m <= 6 else 0.0,
+              "ember_gw": 0.1} for m in range(1, 13)]
+    path = tmp_path / "ember.csv"
+    pd.DataFrame(rows).to_csv(path, index=False)
+    return path
+
+
+def test_china_monthly_split_keeps_the_annual_total(monkeypatch, tmp_path):
     cal_file = tmp_path / "gw.csv"
     pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
     monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
-    y25 = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="even").query("year == 2025")
-    assert y25["gw_central"].tolist() == pytest.approx([0.2] * 12)
+    monkeypatch.setattr(estimate, "EMBER_MONTHLY_FILE", _ember_file(tmp_path))
+    y25 = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="china_monthly").query("year == 2025")
+    assert y25["gw_central"].tolist() == pytest.approx([0.4] * 6 + [0.0] * 6)
+    assert y25["source"].str.contains("China's monthly export weights").all()
+    # without the reference file it falls back to Pakistan's imports
+    monkeypatch.setattr(estimate, "EMBER_MONTHLY_FILE", tmp_path / "missing.csv")
+    y25b = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="china_monthly").query("year == 2025")
+    assert y25b["source"].str.contains("Pakistan's monthly imports").all()
     with pytest.raises(ValueError):
         estimate.monthly_shipments_filled(tidy(_two_year_records()), split="bogus")
 
@@ -168,13 +189,11 @@ def test_reexports_compared_with_imports_and_large_ones_warn():
     assert r.loc[2025, "reexport_share_of_imports"] == pytest.approx(0.015)          # exports + re-exports
     empty = pd.DataFrame({"year": [], "gw_central": [], "gw_value_crosscheck": []})
     no_cal = pd.DataFrame({"year": [], "w_per_kg": []})
-    checks = [(i.check, i.severity) for i in estimate.check_estimates(no_cal, empty, reexports=r.reset_index())]
-    assert checks == [("reexports", "info")]                                          # Afghanistan silent
-    large = tidy([rec("2025", 60.0, reporter=PK, partner=W, flow="X"),
-                  rec("2025", 6.0, reporter=("AFG", 4), partner=PK, flow="M")])
+    assert estimate.check_estimates(no_cal, empty, reexports=r.reset_index()) == []    # under 2%
+    large = tidy([rec("2025", 60.0, reporter=PK, partner=W, flow="X")])
     r2 = estimate.reexports_annual(large, main)
     checks2 = [(i.check, i.severity, i.message[:4]) for i in estimate.check_estimates(no_cal, empty, reexports=r2)]
-    assert checks2 == [("reexports", "warning", "2025")]                              # 5% > 2%; AFG reported
+    assert checks2 == [("reexports", "warning", "2025")]                              # 5% > 2%
 
 
 def test_published_figure_outside_range_warns():

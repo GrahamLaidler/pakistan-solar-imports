@@ -275,23 +275,18 @@
   "message": "PAK->W00 M 854143: months ['202511', '202512', '202601'] below 25% of the median of the previous 12 months (165.1m USD); possibly incomplete or not yet revised"
  },
  {
-  "check": "reexports",
+  "check": "installed_comparison",
   "severity": "info",
-  "message": "Afghanistan has reported no solar imports from Pakistan for 2022-2025"
+  "message": "Official net-metering register (2025-09): panels shipped since 2022 exceed this installed estimate by 35.7-45.2 GW"
  },
  {
   "check": "installed_comparison",
   "severity": "info",
-  "message": "Official net-metering register (2025-09): panels shipped since 2022 exceed this installed estimate by 31.9-45.2 GW"
+  "message": "TransitionZero (2025-06): panels shipped since 2022 exceed this installed estimate by 6.8-25.5 GW"
  },
  {
   "check": "installed_comparison",
   "severity": "info",
-  "message": "TransitionZero (2025-06): panels shipped since 2022 exceed this installed estimate by 1.8-25.5 GW"
- },
- {
-  "check": "installed_comparison",
-  "severity": "info",
-  "message": "PRIED (2025-06): panels shipped since 2022 exceed this installed estimate by 1.3-15.1 GW"
+  "message": "PRIED (2025-06): panels shipped since 2022 exceed this installed estimate by 6.3-15.1 GW"
  }
 ]

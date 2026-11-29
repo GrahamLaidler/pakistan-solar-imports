@@ -1,4 +1,4 @@
-# Pakistan solar imports: reconciling China's and Pakistan's trade records
+# Pakistan solar imports: a new estimate from China's customs records
 
 **Website: <https://grahamlaidler.github.io/pakistan-solar-imports/>**
 
@@ -10,7 +10,7 @@ Pakistan's rooftop solar boom has largely happened outside official energy stati
    - China's exports to Pakistan and Pakistan's imports from China (the same trade, seen from both sides)
    - each country's trade with the world, for context and consistency checks
    - HS code 854140 (before 2022: PV cells, modules and LEDs combined) and its HS 2022 replacements 854141 (LEDs), 854142 (PV cells), 854143 (PV modules) and 854149 (other)
-   - for a re-export check (annual, from 2022): Pakistan's exports and re-exports of solar panels, and Afghanistan's imports from Pakistan.
+   - for a re-export check (annual, from 2022): Pakistan's exports and re-exports of solar panels to all countries.
 2. **Tidies** the records into one table (`data/processed/solar_trade_long.csv`), keeping only overall totals. Comtrade also returns breakdowns by customs procedure and transport mode, which would otherwise be double-counted.
 3. **Validates** the data and writes a report (`data/processed/validation_report.md`).
 
@@ -34,7 +34,7 @@ Each check has a test that feeds it deliberately broken data and confirms it fai
 
 - **Classification break.** Pakistan reported January to June 2022 under the old combined code. The pipeline sums both codes for annual totals, and compares the two sides only where they use the same code.
 - **The two sides disagree on value.** Compared like for like (one-month shipping lag, same code), Pakistan recorded 6–21% less than China each year from 2019 to 2023, and about 11% more in 2024 and 2025, at the top of what shipping and insurance explain (imports are valued including freight, exports excluding it).
-- **Recent months look incomplete.** Pakistan's imports for November 2025 to January 2026 are far below earlier months.
+- **Shipments fell sharply in late 2025.** Pakistan's imports for November 2025 to January 2026 are far below earlier months, and China's own monthly customs figures (via Ember) show the same fall, so it looks like a real slowdown rather than a gap in reporting.
 - **Pakistan's weights are not measurements.** Every monthly weight equals value multiplied by one of a few fixed rates (for example 0.3447 kg per USD throughout 2024). Only China's weights can be used to estimate physical volume.
 - **Pakistan's item counts have spikes**, such as September 2025 at $1.34 per panel against a median of about $59.
 
@@ -64,15 +64,16 @@ These are shipments, not installations: panels may be stockpiled, re-exported or
 
 The pipeline also compares cumulative shipments with installed-capacity estimates that don't use trade data ([comparison_installed.csv](data/processed/comparison_installed.csv)):
 
-- **Shipments:** about 41 GW (34–48 GW) shipped from January 2022 to June 2025.
-- **Installed:** TransitionZero's satellite-based estimate (27.5 GW) and PRIED's survey (33 GW) for the same date. These cover everything installed, including panels from before 2022.
-- **Gap:** about 8–13 GW on central figures, but anywhere from about 1 to 26 GW allowing for the ranges on both sides.
+- **Shipments:** about 44 GW (39–48 GW) shipped from January 2022 to June 2025.
+- **Installed:** TransitionZero's satellite-based estimate (27.5 GW) and PRIED's survey (33 GW), published October 2025 and compared at June 2025. These cover everything installed, including panels from before 2022.
+- **Gap:** about 11–16 GW on central figures, but anywhere from about 6 to 26 GW allowing for the ranges on both sides.
+- **Before 2022:** Ember's data show about 7 GW more shipped in 2017–2021, so the gap with everything installed is larger still.
 
-Recorded re-exports are negligible: Pakistan's exports of solar panels were at most about $1m a year in 2022–2025 (under 0.1% of imports), and Afghanistan reported no imports from Pakistan ([reexports_annual.csv](data/processed/reexports_annual.csv)). The pipeline warns if recorded re-exports exceed 2% of imports.
+Recorded re-exports are negligible: Pakistan's exports of solar panels to all countries were at most about $1m a year in 2022–2025, under 0.1% of imports ([reexports_annual.csv](data/processed/reexports_annual.csv)). The pipeline warns if recorded re-exports exceed 2% of imports.
 
-China has reported only an annual total for 2025, so it is split across months two ways: in proportion to Pakistan's monthly imports one month later, and evenly. The shipment range covers both. Published estimates of generation (for example 51 TWh in 2024–25) are not used, because they are calculated from capacity estimates with an assumed capacity factor.
+UN Comtrade has only China's annual total for 2025, so it is split across months in proportion to Pakistan's monthly imports one month later. Pakistan's figures fall sharply in late 2025, which could look like incomplete reporting, so the pipeline checks the split against China's own monthly customs figures as published by [Ember](https://ember-energy.org/data/china-solar-exports-data) (built by `uv run python -m solar_trade.ember`). They show the same fall, and the total to June 2025 differs by under 1%; the pipeline warns if the difference exceeds 5%. Published estimates of generation (for example 51 TWh in 2024–25) are not used, because they are calculated from capacity estimates with an assumed capacity factor.
 
-## Reconciling the two sides
+## Checking the two sides against each other
 
 Imports are valued including freight and insurance, so Pakistan's figure would normally be 0–10% above China's. The pipeline compares the two each year ([reconciliation_annual.csv](data/processed/reconciliation_annual.csv)), matching China's exports in each month with Pakistan's imports a month later, under the same product code:
 
@@ -80,7 +81,7 @@ Imports are valued including freight and insurance, so Pakistan's figure would n
 - **2024–2025: Pakistan recorded about 11% more than China**, at the top of the freight range: $15–16m a year beyond it. Compared by calendar year without the lag, 2025 looks like 20% more, so the result depends heavily on timing.
 - Monthly records match best with a one-month lag. On month-to-month changes the correlation is 0.86 at one month and close to zero at 0, 2 and 3 months.
 
-The data alone can't say why the records differ. Possible explanations include goods recorded under other codes and differences in valuation. Pakistani authorities have investigated over-invoicing of solar imports in 2017–2022, but Pakistan's recorded totals were below China's in those years.
+Differences like these are common in trade statistics. Possible reasons include timing, goods recorded under other codes, differences in valuation, and revisions to recent months. The capacity estimates use only China's records, so they are not affected.
 
 ## Running it
 

@@ -14,7 +14,7 @@ project:
 
 website:
   title: "Pakistan solar imports"
-  description: "How much solar has Pakistan imported from China? Reconciling both countries' trade records."
+  description: "How much solar has Pakistan imported from China? A new estimate from China's customs records."
   repo-url: https://github.com/GrahamLaidler/pakistan-solar-imports
   repo-actions: [source, issue]
   navbar:
@@ -34,7 +34,7 @@ website:
         href: https://github.com/GrahamLaidler/pakistan-solar-imports
         aria-label: GitHub repository
   page-footer:
-    left: "Source: UN Comtrade; InfoLink Consulting. Analysis: Graham Laidler."
+    left: "Source: UN Comtrade; InfoLink Consulting; Ember (CC-BY-4.0). Analysis: Graham Laidler."
     right: "Code MIT licence. Data subject to the UN Comtrade licence."
 
 format:

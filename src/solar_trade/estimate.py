@@ -224,23 +224,36 @@ PUBLISHED_FILE = ROOT / "data" / "reference" / "published_estimates.csv"
 INSTALLED_FILE = ROOT / "data" / "reference" / "installed_capacity_estimates.csv"
 
 
-SPLIT_METHODS = ("imports", "even")
+SPLIT_METHODS = ("imports", "china_monthly")   # first is used; second is a check
+MAX_SPLIT_DISAGREEMENT = 0.05  # cumulative shipments under the two splits
+EMBER_MONTHLY_FILE = ROOT / "data" / "reference" / "ember_pakistan_panels_monthly.csv"
+
+
+def ember_monthly() -> pd.DataFrame:
+    """China's monthly panel exports to Pakistan from Chinese customs, via Ember
+    (see ember.py). Empty if the reference file is missing."""
+    if not EMBER_MONTHLY_FILE.exists():
+        return pd.DataFrame(columns=["period", "year", "month", "weight_kg", "ember_gw"])
+    return pd.read_csv(EMBER_MONTHLY_FILE, dtype={"period": str})
 
 
 def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MONTHS,
                              split: str = "imports") -> pd.DataFrame:
-    """Monthly GW shipped from China, filling years where China has reported only an
+    """Monthly GW shipped from China, filling years where UN Comtrade has only China's
     annual total (for example 2025) by splitting that total across months.
 
-    split="imports": in proportion to Pakistan's monthly import values, shifted by the
-    shipping lag (Pakistan's imports in month m+lag correspond to China's exports in month m).
-    split="even": one twelfth per month. Pakistan's latest months may be incomplete, so the
-    two splits bracket the timing.
+    split="imports" (used for the estimates): in proportion to Pakistan's monthly import
+    values in UN Comtrade, shifted by the shipping lag (Pakistan's imports in month m+lag
+    correspond to China's exports in month m).
+    split="china_monthly" (a check only): in proportion to China's own monthly export
+    weights from Chinese customs, as published by Ember. Falls back to Pakistan's imports
+    if those months are not available.
 
     Columns: period, year, month, gw_central, gw_low, gw_high, source, split.
     """
     if split not in SPLIT_METHODS:
         raise ValueError(f"split must be one of {SPLIT_METHODS}")
+    china_m = ember_monthly().set_index("period")["weight_kg"]
     m = capacity_monthly(df)[["period", "year", "month", "gw_central", "gw_low", "gw_high"]].assign(
         source="China monthly record")
     annual = capacity_annual(df)
@@ -254,12 +267,15 @@ def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MO
         if have:
             raise ValueError(f"{year}: partial China monthly data; allocation not implemented")
         months = pd.period_range(f"{year}-01", periods=12, freq="M")
-        weights = pd.Series([pk.get((p + lag_months).strftime("%Y%m")) for p in months], dtype="float64")
-        source = f"China annual total split by Pakistan's monthly imports ({lag_months}-month lag)"
+        weights = pd.Series([china_m.get(p.strftime("%Y%m")) for p in months], dtype="float64")
+        source = "China annual total split by China's monthly export weights (Chinese customs, via Ember)"
+        if split == "imports" or weights.isna().any() or weights.sum() <= 0:
+            weights = pd.Series([pk.get((p + lag_months).strftime("%Y%m")) for p in months], dtype="float64")
+            source = f"China annual total split by Pakistan's monthly imports ({lag_months}-month lag)"
         if weights.isna().any():
             weights = pd.Series([pk.get(p.strftime("%Y%m")) for p in months], dtype="float64")
             source = "China annual total split by Pakistan's monthly imports (no lag)"
-        if split == "even" or weights.isna().any() or weights.sum() <= 0:
+        if weights.isna().any() or weights.sum() <= 0:
             weights = pd.Series([1.0] * 12)
             source = "China annual total split evenly across months"
         share = weights / weights.sum()
@@ -279,11 +295,13 @@ def compare_installed(df: pd.DataFrame) -> pd.DataFrame:
     estimated (see method notes), so cumulative shipments are a lower bound on all
     panels ever shipped.
 
-    Where the date falls inside a year China reported only annually, cumulative shipments
-    are computed under both splits (Pakistan's lagged imports, and even). The reported
-    range runs from the lower of the two low ends to the higher of the two high ends, and
-    the central figure is the midpoint of the two central figures. The gap range compares
-    the shipment range with the installed estimate's own range."""
+    Where the date falls inside a year UN Comtrade has only annually, the annual total is
+    split across months by Pakistan's lagged imports (UN Comtrade). The same total split
+    by China's own monthly customs figures (Ember) is recorded as a check. The gap range
+    compares the shipment range with the installed estimate's own range.
+
+    For context, panels shipped before 2022 are taken from Ember's estimate (value / price,
+    Chinese customs code 85414020), which UN Comtrade's codes can't separate from LEDs."""
     inst = pd.read_csv(INSTALLED_FILE)
     ships = {s: monthly_shipments_filled(df, split=s) for s in SPLIT_METHODS}
     rows = []
@@ -298,10 +316,13 @@ def compare_installed(df: pd.DataFrame) -> pd.DataFrame:
             row["months_allocated_from_annual"] = int((s["source"] != "China monthly record").sum()) if complete else 0
         rows.append(row)
     out = pd.DataFrame(rows)
-    sp = lambda b: out[[f"shipped_gw_{b}_{n}_split" for n in SPLIT_METHODS]]
-    out["shipped_since_2022_gw_low"] = sp("low").min(axis=1, skipna=False)
-    out["shipped_since_2022_gw_central"] = sp("central").mean(axis=1, skipna=False)
-    out["shipped_since_2022_gw_high"] = sp("high").max(axis=1, skipna=False)
+    for b in ("low", "central", "high"):
+        out[f"shipped_since_2022_gw_{b}"] = out[f"shipped_gw_{b}_{SPLIT_METHODS[0]}_split"]
+    out["split_check_difference"] = (out["shipped_gw_central_china_monthly_split"]
+                                     / out["shipped_since_2022_gw_central"] - 1)
+    em = ember_monthly()
+    pre = em.loc[em["year"] < 2022, "ember_gw"].sum() if not em.empty else float("nan")
+    out["shipped_before_2022_gw_ember"] = pre
     inst_lo = out["gw_low"].fillna(out["gw_central"])
     inst_hi = out["gw_high"].fillna(out["gw_central"])
     out["gap_gw_low"] = out["shipped_since_2022_gw_low"] - inst_hi
@@ -332,8 +353,8 @@ REEXPORT_MAX_SHARE = 0.02          # recorded re-exports above 2% of imports wou
 
 
 def reexports_annual(rx: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
-    """Pakistan's recorded exports and re-exports of solar panels (and Afghanistan's
-    recorded imports from Pakistan), compared with China's exports to Pakistan.
+    """Pakistan's recorded exports and re-exports of solar panels to all countries,
+    compared with China's exports to Pakistan.
 
     rx: tidy annual records from the re-export queries; df: the main tidy table.
     A missing value means the country reported nothing for that flow and year."""
@@ -346,9 +367,7 @@ def reexports_annual(rx: pd.DataFrame, df: pd.DataFrame) -> pd.DataFrame:
         return s.groupby(s["year"].astype(int))["value_usd"].sum().rename(f"{reporter}_{flow}_{partner}")
     out = pd.DataFrame({"year": years}).merge(cn, on="year", how="left", validate="one_to_one")
     cols = {"pakistan_exports_to_world_usd": total("PAK", "W00", "X"),
-            "pakistan_reexports_to_world_usd": total("PAK", "W00", "RX"),
-            "pakistan_exports_to_afghanistan_usd": total("PAK", "AFG", "X"),
-            "afghanistan_imports_from_pakistan_usd": total("AFG", "PAK", "M")}
+            "pakistan_reexports_to_world_usd": total("PAK", "W00", "RX")}
     for name, s in cols.items():
         out = out.merge(s.rename(name), left_on="year", right_index=True, how="left", validate="one_to_one")
     out["reexport_share_of_imports"] = (out[["pakistan_exports_to_world_usd", "pakistan_reexports_to_world_usd"]]
@@ -373,10 +392,6 @@ def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFram
                                     f"{int(r['year'])}: Pakistan's recorded solar exports are "
                                     f"{r['reexport_share_of_imports']:.1%} of China's exports to Pakistan; "
                                     f"consider subtracting them from the shipment estimates"))
-        if reexports["afghanistan_imports_from_pakistan_usd"].isna().all():
-            issues.append(Issue("reexports", "info",
-                                "Afghanistan has reported no solar imports from Pakistan for "
-                                f"{int(reexports['year'].min())}-{int(reexports['year'].max())}"))
     if installed is not None:
         for _, r in installed.iterrows():
             if pd.isna(r["shipped_since_2022_gw_central"]):
@@ -386,6 +401,14 @@ def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFram
                 issues.append(Issue("installed_comparison", "warning",
                                     f"{r['source']} ({r['as_of']}): installed {r['gw_central']} GW exceeds "
                                     f"panels shipped since 2022 ({r['shipped_since_2022_gw_high']:.1f} GW at most)"))
+            if (r["months_allocated_from_annual"] > 0 and pd.notna(r["split_check_difference"])
+                    and abs(r["split_check_difference"]) > MAX_SPLIT_DISAGREEMENT):
+                issues.append(Issue("split_check", "warning",
+                                    f"{r['source']} ({r['as_of']}): shipments split by China's own monthly customs "
+                                    f"figures differ by {r['split_check_difference']:+.1%} from the split by "
+                                    f"Pakistan's imports"))
+            if pd.isna(r["shipped_since_2022_gw_central"]):
+                pass
             elif r["uses_trade_data"] == "no" and r["gap_gw_low"] > 0:
                 issues.append(Issue("installed_comparison", "info",
                                     f"{r['source']} ({r['as_of']}): panels shipped since 2022 exceed this "
