@@ -53,6 +53,17 @@ The old code combined solar products with LEDs, which are tiny and counted in th
 
 The checks flag months far below the year before, which can mean incomplete reporting. Two such falls appear: China's exports to Pakistan in September–October 2024 (about US$30 million a month against about US$120 million either side), and Pakistan's imports from November 2025. Each fall shows up in both countries' records, in China's exports and in Pakistan's imports a month later: Pakistan's imports dropped to about US$45 million a month in October–November 2024, and China's exports (from its own monthly customs figures, published by Ember) dropped in October–December 2025. Since two separate customs systems record the same falls, they reflect real slowdowns in shipments rather than missing records.
 
+## Checks on the estimates
+
+The pipeline also checks its own estimates ([Method](method.qmd)). It stops with an error if a year's calibrated specific power falls outside 15–25 W/kg, the plausible range for crystalline silicon panels. It raises a warning if:
+
+- China supplies less than 98% of Pakistan's recorded solar panel imports in any year
+- Pakistan's recorded exports and re-exports of panels exceed 2% of its imports from China
+- the value-based cross-check differs from the weight-based estimate by more than 15%
+- a published shipment estimate falls outside our range
+- an installed-capacity estimate exceeds the top of the range of panels shipped since 2022, which would mean many panels came from before 2022 or from other countries, or that the shipment estimates are too low
+- splitting 2025 by China's monthly figures instead of Pakistan's imports changes shipments to June 2025 by more than 5%.
+
 ## Latest validation report
 
 Summary of the checks from the most recent run. "Info" records known features of the source data, such as months with no trade in minor product codes.
