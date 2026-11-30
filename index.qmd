@@ -73,7 +73,7 @@ ${Plot.plot({
   ]
 })}</div>`
 ```
-<p class="chart-note">Dates: Ember's figure covers all panels shipped from China up to June 2025, the end of Pakistan's 2024–25 financial year; this project's covers January 2022 to June 2025. TransitionZero and PRIED published their estimates in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025. The net-metering register is for September 2025. Lines show ranges where published.</p>
+<p class="chart-note">Dates: Ember's figure covers all panels shipped from China up to June 2025, the end of Pakistan's 2024–25 financial year; this project's covers January 2022 to June 2025. TransitionZero and PRIED published their estimates in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025; if they describe later in 2025, more panels had been shipped by then and the gap would be larger. The net-metering register is for September 2025. Lines show ranges where published.</p>
 
 ```{ojs}
 //| echo: false
@@ -84,7 +84,6 @@ html`<p>By June 2025, about <strong>${fmt0(ship.shipped_since_2022_gw_central)} 
 Possible reasons for these differences, which the data can't separate:
 
 - **Panels shipped but not yet installed.** Panels in transit or held in stock count as shipped but not installed. Shipments are dated when they leave China, so in mid-2025 roughly 1–2 GW would still have been at sea.
-- **Re-exports.** Recorded re-exports are negligible, at most about $1m a year against imports of up to $2.2bn. Informal cross-border trade isn't recorded.
 - **Samples that don't represent the whole country.** Both installed estimates scale up a sample of satellite images or surveyed households and businesses. An unrepresentative sample, for example too few rural areas, would make the national total too low or too high.
 - **Utility-scale plants.** The satellite and survey studies count only distributed solar on homes, businesses, industry and farms, not large utility-scale plants, which our shipments include. The studies themselves put Pakistan's utility-scale capacity at only 0.7–1.5 GW, much of it built before 2022, so leaving it out explains little of the gap.
 - **Converting weight rather than value.** Panels sent to Pakistan are worth slightly less per kilogram than China's exports overall, so converting by weight gives more watts than converting by value. Either Pakistan pays less per watt than average, which would make price-based estimates such as Ember's too low, or its panels are heavier for their power, which would make this estimate too high. The overall level of this estimate also depends on InfoLink's total for China ([Method](method.qmd#limitations)).
@@ -119,4 +118,8 @@ ${Plot.plot({
 ```
 <p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The split doesn't change the 2025 total. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, so it reflects a real slowdown in shipments rather than missing records.</p>
 
-The annual figures are consistent with published trade-based estimates of shipments for the same periods ([Method](method.qmd#calibration)).
+```{ojs}
+//| echo: false
+pubInside = published.filter(d => d.within_range === "True").length
+html`<p>The annual figures are consistent with published estimates of panels shipped from China to Pakistan: Renewables First's 16.6 GW and Ember's 17.0 GW for 2024, and Renewables First's 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). ${pubInside === published.length ? "All four fall" : `${pubInside} of the ${published.length} fall`} within our ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). These estimates also come from Chinese customs data, so they show that the data have been processed consistently, rather than confirming the totals independently.</p>`
+```

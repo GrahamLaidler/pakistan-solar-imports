@@ -53,6 +53,33 @@ The old code combined solar products with LEDs, which are tiny and counted in th
 
 The checks flag months far below the year before, which can mean incomplete reporting. Two such falls appear: China's exports to Pakistan in September–October 2024 (about US$30 million a month against about US$120 million either side), and Pakistan's imports from November 2025. Each fall shows up in both countries' records, in China's exports and in Pakistan's imports a month later: Pakistan's imports dropped to about US$45 million a month in October–November 2024, and China's exports (from its own monthly customs figures, published by Ember) dropped in October–December 2025. Since two separate customs systems record the same falls, they reflect real slowdowns in shipments rather than missing records.
 
+## Comparing China's and Pakistan's records {#records-compared}
+
+The same shipments should appear in both countries' records. The pipeline compares Pakistan's import value with China's export value each year ([reconciliation_annual.csv](data/processed/reconciliation_annual.csv)), allowing for:
+
+- **valuation:** imports are valued including cost, insurance and freight (CIF), exports are "free on board" (FOB) without them, so Pakistan's import value would normally be 0–10% above China's export value
+- **timing:** each month of China's exports is compared with Pakistan's imports one month later (the shipping lag, below). For 2025, where China has only an annual record, it is compared with Pakistan's imports from February 2025 to January 2026
+- **product codes:** only months where both sides use the same code are compared. Pakistan used the old combined code until June 2022, so only China's June–December exports are compared that year.
+
+Pakistan recorded 6–21% less value than China each year from 2019 to 2023, and about 11% more in 2024 and 2025. Records of the same trade rarely match exactly even after these adjustments. The two customs services can classify the same shipment differently, some shipments clear customs more than a month after leaving China, and recent months are often revised. The data don't show which of these explain the gaps here, or why the gap changed direction in 2024. The capacity estimates use only China's records, so these differences don't affect them.
+
+The shipping lag is estimated by correlating China's monthly exports with Pakistan's imports 0–3 months later. This is done both on the monthly values and on the change in value from one month to the next. Both countries' figures grew strongly over the period, so their monthly values are correlated at any lag; using the changes removes that shared growth, so it is the stricter test:
+
+```{ojs}
+//| echo: false
+html`<table class="table table-sm" style="width:auto">
+<thead><tr><th style="text-align:right">Lag (months)</th><th style="text-align:right">Months compared</th><th style="text-align:right">Correlation of values</th><th style="text-align:right">Correlation of changes</th></tr></thead>
+<tbody>${lag.map(d => html`<tr><td style="text-align:right">${d.lag_months}</td><td style="text-align:right">${d.n_months}</td><td style="text-align:right">${d3.format(".2f")(d.correlation)}</td><td style="text-align:right">${d3.format(".2f")(d.correlation_of_changes)}</td></tr>`)}</tbody>
+</table>`
+```
+
+```{ojs}
+//| echo: false
+lagBest = lag.find(d => d.lag_months === 1)
+lagOther = lag.filter(d => d.lag_months !== 1)
+html`<p>A one-month lag fits best: month-to-month changes in China's exports are matched by changes in Pakistan's imports a month later (correlation ${d3.format(".2f")(lagBest.correlation_of_changes)}), but not at other lags (${d3.format(".2f")(d3.min(lagOther, d => d.correlation_of_changes))} to ${d3.format(".2f")(d3.max(lagOther, d => d.correlation_of_changes))}). This is consistent with the time ships take from China to Pakistan.</p>`
+```
+
 ## Checks on the estimates
 
 The pipeline also checks its own estimates ([Method](method.qmd)). It stops with an error if a year's calibrated specific power falls outside 15–25 W/kg, the plausible range for crystalline silicon panels. It raises a warning if:
