@@ -44,6 +44,7 @@ format:
       dark: darkly
     css: styles.css
     toc: true
+    title-block-banner: true
     toc-depth: 2
     page-layout: article
     smooth-scroll: true

@@ -1,30 +1,35 @@
-/* Chart tokens: light defaults, dark values when Quarto's dark theme is active. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap");
+
+/* Chart tokens: light defaults, dark values when Quarto's dark theme is active.
+   Series pair (amber, teal) checked with the dataviz palette validator in both modes. */
 :root {
-  --chart-surface: #fcfcfb;
+  --chart-surface: #ffffff;
   --ink-primary: #0b0b0b;
   --ink-secondary: #52514e;
   --ink-muted: #6b6a65;
   --grid: #e1e0d9;
-  --series-1: #2a78d6;      /* China / our estimate */
-  --series-1-band: rgba(42, 120, 214, 0.18);
-  --series-2: #eb6834;      /* Pakistan / published */
-  --series-2-band: rgba(235, 104, 52, 0.16);
+  --series-1: #c27c00;      /* China / our estimate */
+  --series-1-text: #8f5b00; /* series 1 as text, for contrast */
+  --series-1-band: rgba(194, 124, 0, 0.18);
+  --series-2: #00809c;      /* Pakistan / published */
+  --series-2-band: rgba(0, 128, 156, 0.16);
   --border: rgba(11, 11, 11, 0.10);
   --annual-bar: #e4e2da;     /* neutral backdrop bars behind a line */
-  --target-highlight: rgba(42, 120, 214, 0.14);
+  --target-highlight: rgba(242, 169, 0, 0.22);
 }
 body.quarto-dark {
   --annual-bar: #31312d;
-  --target-highlight: rgba(57, 135, 229, 0.24);
+  --target-highlight: rgba(242, 180, 42, 0.22);
   --chart-surface: #1a1a19;
   --ink-primary: #f0efec;
   --ink-secondary: #c3c2b7;
   --ink-muted: #a3a29b;
   --grid: #2c2c2a;
-  --series-1: #3987e5;
-  --series-1-band: rgba(57, 135, 229, 0.25);
-  --series-2: #d95926;
-  --series-2-band: rgba(217, 89, 38, 0.22);
+  --series-1: #c48708;
+  --series-1-text: #e0a63a;
+  --series-1-band: rgba(196, 135, 8, 0.25);
+  --series-2: #2a98b4;
+  --series-2-band: rgba(42, 152, 180, 0.22);
   --border: rgba(255, 255, 255, 0.10);
 }
 
@@ -62,7 +67,7 @@ section.section-flash > h2, section.section-flash > h3 { animation: target-flash
 .ink-stroke line, .ink-stroke path { stroke: var(--ink-secondary); }
 .annual-fill rect { fill: var(--annual-bar); }
 .ink-text text { fill: var(--ink-secondary); }
-.s1-text text { fill: var(--series-1); }
+.s1-text text { fill: var(--series-1-text); }
 .label-text text { fill: var(--ink-primary); }
 .surface-ring circle { stroke: var(--chart-surface); }
 
@@ -94,3 +99,62 @@ section.section-flash > h2, section.section-flash > h3 { animation: target-flash
 .findings-list td { color: var(--ink-primary); background: transparent; white-space: normal; overflow-wrap: anywhere; }
 .findings-list td:nth-child(1), .findings-list td:nth-child(2) { white-space: nowrap; }
 details.table-view summary { cursor: pointer; color: var(--ink-secondary); font-size: 0.9rem; }
+
+/* ---- Site design: charcoal banner, amber accents, serif headlines ---- */
+:root {
+  --page-bg: #f4f4f2;
+  --band: #1f1d1a; --band-ink: #ffffff; --band-sub: #cfc9bc; --band-line: rgba(255, 255, 255, 0.08);
+  --amber: #e5a000;          /* decorative rules and bars */
+  --page-ink: #1f1d1a;
+  --card-shadow: 0 1px 2px rgba(20, 20, 20, 0.06), 0 4px 14px rgba(20, 20, 20, 0.06);
+}
+body.quarto-dark {
+  --page-bg: #121211;
+  --band: #26241f; --band-ink: #f4f1ea; --band-sub: #c9c3b5;
+  --amber: #f2b42a;
+  --page-ink: #f0efec;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+body { background: var(--page-bg); color: var(--page-ink); font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; }
+h1, h2, h3, .tile .value { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; }
+
+/* Navbar and footer share the banner colour */
+.navbar { background: var(--band) !important; border-bottom: 1px solid var(--band-line); }
+.navbar .navbar-title, .navbar .nav-link, .navbar .quarto-navigation-tool, .navbar .bi, .navbar .aa-DetachedSearchButtonIcon { color: var(--band-sub) !important; }
+.navbar .navbar-title { color: var(--band-ink) !important; font-family: "Source Serif 4", Georgia, serif; font-weight: 700; font-size: 1.2rem; }
+.navbar .nav-link.active, .navbar .nav-link:hover { color: var(--band-ink) !important; box-shadow: inset 0 -3px 0 var(--amber); }
+.navbar .navbar-toggler { border-color: var(--band-line); }
+.navbar .navbar-toggler-icon { filter: invert(1) grayscale(1) brightness(1.6); }
+.footer, .nav-footer { background: var(--band); color: var(--band-sub); }
+.nav-footer p, .nav-footer a, .nav-footer .toc-actions a { color: var(--band-sub); }
+
+/* Title banner (title-block-banner in _quarto.yml) */
+.quarto-title-banner { background: var(--band) !important; color: var(--band-ink); padding: 2.5rem 0 2.75rem; margin-bottom: 2.25rem; border-bottom: 4px solid var(--amber); }
+#title-block-header { margin-block-end: 0; }
+.quarto-title-banner h1.title { color: var(--band-ink); font-weight: 700; font-size: 2.7rem; line-height: 1.1; letter-spacing: -0.02em; }
+.quarto-title-banner .subtitle { color: var(--band-sub); font-size: 1.2rem; margin-top: 0.6rem; }
+@media (max-width: 575.98px) {
+  .quarto-title-banner { padding: 1.75rem 0 2rem; }
+  .quarto-title-banner h1.title { font-size: 2rem; }
+  .quarto-title-banner .subtitle { font-size: 1.05rem; }
+}
+
+/* Headings */
+main h2 { font-weight: 600; font-size: 1.75rem; letter-spacing: -0.01em; border-bottom: none; margin-top: 2.75rem; padding-left: 14px; border-left: 4px solid var(--amber); line-height: 1.2; color: var(--page-ink); }
+main h3 { font-weight: 600; font-size: 1.3rem; color: var(--page-ink); }
+
+/* Links: ink text with an amber underline */
+main a:not(.nav-link):not(.btn) { color: var(--page-ink); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+main a:not(.nav-link):not(.btn):hover { background: var(--target-highlight); }
+.sidebar nav[role="doc-toc"] a, .sidebar .toc-actions a { color: var(--ink-secondary); }
+.sidebar nav[role="doc-toc"] ul > li > a.active { color: var(--page-ink) !important; border-left-color: var(--amber) !important; font-weight: 600; }
+
+/* Cards and tiles sit on the tinted page */
+.chart-card { border: none; border-radius: 12px; box-shadow: var(--card-shadow); padding: 18px 16px 8px; }
+.tiles { gap: 16px; margin: 1.75rem 0 2rem; }
+.tile { border: none; border-top: 4px solid var(--amber); border-radius: 12px; box-shadow: var(--card-shadow); padding: 18px 20px; }
+.tile .value { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink-primary); }
+.tile .label { line-height: 1.45; }
+.findings-list { background: var(--chart-surface); border: none; box-shadow: var(--card-shadow); }
+main :not(pre) > code { color: var(--page-ink); background: var(--target-highlight); border-radius: 4px; padding: 0.1em 0.3em; }
