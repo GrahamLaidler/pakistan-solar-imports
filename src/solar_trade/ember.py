@@ -21,7 +21,7 @@ from datetime import date
 import pandas as pd
 import requests
 
-from .config import RAW_DIR, ROOT
+from .config import CSV_ENCODING, RAW_DIR, ROOT
 
 URL = "https://files.ember-energy.org/public-downloads/customs/outputs/mart_solar_exports_full_release_monthly.csv"
 RAW_FILE = RAW_DIR / "ember" / "mart_solar_exports_full_release_monthly.csv"
@@ -59,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     out = pakistan_panels()
     out["source"] = f"Ember, China solar exports data (CC-BY-4.0), downloaded {date.today().isoformat()}"
     out["url"] = URL
-    out.to_csv(OUT_FILE, index=False)
+    out.to_csv(OUT_FILE, index=False, encoding=CSV_ENCODING)
     print(out.groupby("year").agg(months=("month", "count"), gw=("ember_gw", "sum"),
                                   weight_kg=("weight_kg", "sum")).to_string())
     pre = out.loc[out["year"] < 2022, "ember_gw"].sum()

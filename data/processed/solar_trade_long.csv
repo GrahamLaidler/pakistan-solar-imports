@@ -1,4 +1,4 @@
-freq,period,year,month,reporter,partner,flow,hs_code,hs_version,product_group,value_usd,value_basis,net_weight_kg,net_weight_estimated,qty,qty_unit,qty_estimated,is_reported
+﻿freq,period,year,month,reporter,partner,flow,hs_code,hs_version,product_group,value_usd,value_basis,net_weight_kg,net_weight_estimated,qty,qty_unit,qty_estimated,is_reported
 A,2017,2017,,CHN,PAK,X,854140,H5,pv_and_led_combined,277448936.0,FOB,57724753.327,True,0.0,N/A,True,False
 A,2017,2017,,CHN,W00,X,854140,H5,pv_and_led_combined,16338861792.0,FOB,2109214967.311,True,0.0,N/A,True,False
 A,2017,2017,,PAK,CHN,M,854140,H5,pv_and_led_combined,627009492.065,CIF,,True,21096910.0,u,False,True

@@ -1,4 +1,4 @@
-period,year,month,commodity_code,value_usd,weight_kg,ember_gw,source,url
+﻿period,year,month,commodity_code,value_usd,weight_kg,ember_gw,source,url
 201701,2017,1,85414020,24907752.0,5039187.0,0.06555,"Ember, China solar exports data (CC-BY-4.0), downloaded 2026-11-29",https://files.ember-energy.org/public-downloads/customs/outputs/mart_solar_exports_full_release_monthly.csv
 201702,2017,2,85414020,18130588.0,3852984.0,0.04771,"Ember, China solar exports data (CC-BY-4.0), downloaded 2026-11-29",https://files.ember-energy.org/public-downloads/customs/outputs/mart_solar_exports_full_release_monthly.csv
 201703,2017,3,85414020,51735116.0,10309952.0,0.13615,"Ember, China solar exports data (CC-BY-4.0), downloaded 2026-11-29",https://files.ember-energy.org/public-downloads/customs/outputs/mart_solar_exports_full_release_monthly.csv

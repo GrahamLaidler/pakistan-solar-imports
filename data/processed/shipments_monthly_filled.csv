@@ -1,4 +1,4 @@
-period,year,month,gw_central,gw_low,gw_high,source,remainder_negative,split
+﻿period,year,month,gw_central,gw_low,gw_high,source,remainder_negative,split
 202201,2022,1,0.2563535729724362,0.2307182156751926,0.28198893026967986,China monthly record,False,imports
 202202,2022,2,0.12625851238346783,0.11363266114512105,0.13888436362181464,China monthly record,False,imports
 202203,2022,3,0.3228242056154414,0.2905417850538973,0.3551066261769856,China monthly record,False,imports

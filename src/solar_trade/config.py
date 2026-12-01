@@ -12,6 +12,10 @@ WORLD = 0
 
 FIRST_YEAR = 2017
 
+# Published CSVs are UTF-8 with a byte-order mark, so Excel reads accented
+# characters and dashes correctly. pandas and browsers ignore the mark.
+CSV_ENCODING = "utf-8-sig"
+
 # HS codes. Before HS 2022, PV cells, PV modules and LEDs shared 854140.
 # From HS 2022 they are split.
 HS_CODES = {

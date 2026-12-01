@@ -15,7 +15,7 @@ import pandas as pd
 
 from . import comtrade, estimate, validate
 from .clean import tidy
-from .config import (FIRST_YEAR, HS_CODES, PROCESSED_DIR, QUERIES, RAW_DIR, REEXPORT_FIRST_YEAR,
+from .config import (CSV_ENCODING, FIRST_YEAR, HS_CODES, PROCESSED_DIR, QUERIES, RAW_DIR, REEXPORT_FIRST_YEAR,
                      REEXPORT_QUERIES)
 
 
@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     issues += estimate.check_estimates(cal, cap, published, installed, reexports, china_share)
     issues += estimate.check_split(filled[filled["split"] == estimate.SPLIT_METHODS[0]])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    df.to_csv(PROCESSED_DIR / "solar_trade_long.csv", index=False)
+    df.to_csv(PROCESSED_DIR / "solar_trade_long.csv", index=False, encoding=CSV_ENCODING)
     (PROCESSED_DIR / "validation_report.md").write_text(
         f"*Validation report generated {date.today().isoformat()}.*\n\n" + validate.to_markdown(issues),
         encoding="utf-8")
@@ -84,16 +84,16 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(validate.as_records(issues), indent=1), encoding="utf-8")
 
     # Stage 2: reconciliation and capacity estimates
-    estimate.reconcile_annual(df).to_csv(PROCESSED_DIR / "reconciliation_annual.csv", index=False)
-    cal.to_csv(PROCESSED_DIR / "calibration_specific_power.csv", index=False)
-    cap.to_csv(PROCESSED_DIR / "capacity_annual.csv", index=False)
-    cap_m.to_csv(PROCESSED_DIR / "capacity_monthly.csv", index=False)
-    published.to_csv(PROCESSED_DIR / "comparison_published.csv", index=False)
-    installed.to_csv(PROCESSED_DIR / "comparison_installed.csv", index=False)
-    reexports.to_csv(PROCESSED_DIR / "reexports_annual.csv", index=False)
-    china_share.to_csv(PROCESSED_DIR / "china_share_of_imports.csv", index=False)
-    filled.to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False)
-    estimate.shipping_lag(df).to_csv(PROCESSED_DIR / "shipping_lag.csv", index=False)
+    estimate.reconcile_annual(df).to_csv(PROCESSED_DIR / "reconciliation_annual.csv", index=False, encoding=CSV_ENCODING)
+    cal.to_csv(PROCESSED_DIR / "calibration_specific_power.csv", index=False, encoding=CSV_ENCODING)
+    cap.to_csv(PROCESSED_DIR / "capacity_annual.csv", index=False, encoding=CSV_ENCODING)
+    cap_m.to_csv(PROCESSED_DIR / "capacity_monthly.csv", index=False, encoding=CSV_ENCODING)
+    published.to_csv(PROCESSED_DIR / "comparison_published.csv", index=False, encoding=CSV_ENCODING)
+    installed.to_csv(PROCESSED_DIR / "comparison_installed.csv", index=False, encoding=CSV_ENCODING)
+    reexports.to_csv(PROCESSED_DIR / "reexports_annual.csv", index=False, encoding=CSV_ENCODING)
+    china_share.to_csv(PROCESSED_DIR / "china_share_of_imports.csv", index=False, encoding=CSV_ENCODING)
+    filled.to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False, encoding=CSV_ENCODING)
+    estimate.shipping_lag(df).to_csv(PROCESSED_DIR / "shipping_lag.csv", index=False, encoding=CSV_ENCODING)
 
     n = pd.Series([i.severity for i in issues]).value_counts().to_dict() if issues else {}
     print(f"Checks: {n.get('error', 0)} errors, {n.get('warning', 0)} warnings, {n.get('info', 0)} info")
