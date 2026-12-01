@@ -9,7 +9,7 @@ In just a few years, Pakistan has become one of the world's largest buyers of so
 
 This project estimates those shipments from [UN Comtrade](https://comtradeplus.un.org/), the UN's database of countries' customs records, and compares them with satellite and survey estimates of what has been installed. Customs records give the value and weight of panels, not their generating capacity. Existing estimates, such as [Ember's](https://ember-energy.org/data/china-solar-exports-data), convert value using average prices per watt; this project converts weight instead.
 
-UN Comtrade data is freely available through a public API, so the estimate is rebuilt automatically each month, and the same method could be applied to any country that imports most of its panels.
+UN Comtrade data is freely available through a public API, so the estimates are rebuilt automatically each month, and the same method could be applied to any country that imports most of its panels.
 
 ```{ojs}
 //| echo: false
@@ -21,9 +21,9 @@ html`<div class="tiles">
 </div>`
 ```
 
-## Other estimates
+## Other published estimates
 
-Several organisations have estimated how much solar Pakistan has, each in a different way:
+Several organisations have estimated how much solar Pakistan has, in different ways:
 
 - **Satellite images.** [TransitionZero](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) counted panels on high-resolution images of sample areas and scaled the count up to the whole country.
 - **A survey.** [PRIED](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) (Policy Research Institute for Equitable Development) interviewed about 5,300 households and businesses and scaled their answers up. Its study was published jointly with TransitionZero's.
@@ -32,14 +32,51 @@ Several organisations have estimated how much solar Pakistan has, each in a diff
 
 The satellite and survey estimates measure what has been installed, but only from samples. Trade data cover every recorded shipment, but count panels when they are shipped, not when they are installed.
 
-## This estimate
+## These estimates
 
-- **Based on weight.** Each year, watts per kilogram are calibrated by dividing InfoLink Consulting's estimate of China's total panel exports in GW by the total weight China exported ([Method](method.qmd#calibration)).
-- **From China's records.** Pakistan's import records report only the value of the panels, not their weight (the weights shown for Pakistan in UN Comtrade are estimated from the value), so the estimates use China's export records, which include the measured weight ([Data quality](data-quality.qmd#pakistan-weights)).
-- **With a range.** The calibrated watts per kilogram vary by about 10% from year to year, so each estimate is given with a range of ±10% around the central figure. The range is a rough guide rather than a full measure of uncertainty ([Method](method.qmd#calibration)).
+- **Based on weight.** Each year, watts per kilogram are calibrated by dividing [InfoLink Consulting's estimate](data.qmd#sources-and-licence) of China's total panel exports in GW by the total weight China exported ([Method](method.qmd#calibration)).
+- **From China's records.** Pakistan's import records report only the value of the panels, not their weight (the weights shown for Pakistan in UN Comtrade are estimated from the value), so these estimates use China's export records, which include the measured weight ([Data quality](data-quality.qmd#pakistan-weights)).
+- **With a range.** The calibrated watts per kilogram vary by about 10% from year to year, so each estimate is given with a range of ±10% around the central figure. The range is a rough guide rather than an analytical measure of uncertainty ([Method](method.qmd#calibration)).
 - **Updated monthly.** An [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) re-downloads the data, runs automated checks and rebuilds these pages each month. The annual and monthly estimates extend as new months are published; the comparison with other estimates stays at June 2025, because those estimates are fixed at that date.
 
-## Comparison of estimates
+## Annual and monthly estimates
+
+```{ojs}
+//| echo: false
+annualBars = capAnnual.map(d => ({...d, start: new Date(Date.UTC(d.year, 0, 1)), end: new Date(Date.UTC(d.year + 1, 0, 1)),
+  avg: d.gw_central / 12}))
+reported = shipFilled.filter(d => !d.allocated)
+firstAllocated = shipFilled.findIndex(d => d.allocated)
+allocated = firstAllocated > 0 ? shipFilled.slice(firstAllocated - 1).filter((d, i) => i === 0 || d.allocated) : []
+html`<div class="chart-card">
+<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-dash-key"></i>Monthly estimate, annual total split by Pakistan's imports</span><span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
+${Plot.plot({
+  width: chartWidth, height: 320, marginLeft: 48, marginTop: 24,
+  x: {label: null, type: "utc"},
+  y: {label: "GW shipped per month", grid: true, zero: true, nice: true},
+  marks: [
+    Plot.rectY(annualBars, {x1: "start", x2: "end", y1: 0, y2: "avg", insetLeft: 1, insetRight: 1, className: "annual-fill"}),
+    Plot.text(annualBars, {x: d => new Date((d.start.getTime() + d.end.getTime()) / 2), frameAnchor: "top",
+      text: d => `${d.year}: ${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
+    Plot.areaY(shipFilled, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
+    Plot.lineY(reported, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
+    Plot.lineY(allocated, {x: "date", y: "gw_central", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
+    Plot.ruleY([0]),
+    Plot.tip(shipFilled, Plot.pointerX({x: "date", y: "gw_central",
+      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nChina's annual total split by Pakistan's imports" : ""}`}))
+  ]
+})}</div>`
+```
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The split doesn't change the 2025 total. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, so it reflects a real slowdown in shipments rather than missing records.</p>
+
+```{ojs}
+//| echo: false
+pubInside = published.filter(d => d.within_range === "True").length
+html`<p>The annual figures are consistent with published estimates of panels shipped from China to Pakistan: Renewables First's 16.6 GW and Ember's 17.0 GW for 2024, and Renewables First's 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). ${pubInside === published.length ? "All four fall" : `${pubInside} of the ${published.length} fall`} within our ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). These estimates also come from Chinese customs data, so they show that the data have been processed consistently, rather than confirming the totals independently.</p>`
+```
+
+
+## Comparison with other estimates
 
 ```{ojs}
 //| echo: false
@@ -88,38 +125,3 @@ Possible reasons for these differences, which the data can't separate:
 - **Utility-scale plants.** The satellite and survey studies count only distributed solar on homes, businesses, industry and farms, not large utility-scale plants, which our shipments include. The studies themselves put Pakistan's utility-scale capacity at only 0.7–1.5 GW, much of it built before 2022, so leaving it out explains little of the gap.
 - **Converting weight rather than value.** Panels sent to Pakistan are worth slightly less per kilogram than China's exports overall, so converting by weight gives more watts than converting by value. Either Pakistan pays less per watt than average, which would make price-based estimates such as Ember's too low, or its panels are heavier for their power, which would make this estimate too high. The overall level of this estimate also depends on InfoLink's total for China ([Method](method.qmd#limitations)).
 
-## Shipments over time
-
-```{ojs}
-//| echo: false
-annualBars = capAnnual.map(d => ({...d, start: new Date(Date.UTC(d.year, 0, 1)), end: new Date(Date.UTC(d.year + 1, 0, 1)),
-  avg: d.gw_central / 12}))
-reported = shipFilled.filter(d => !d.allocated)
-firstAllocated = shipFilled.findIndex(d => d.allocated)
-allocated = firstAllocated > 0 ? shipFilled.slice(firstAllocated - 1).filter((d, i) => i === 0 || d.allocated) : []
-html`<div class="chart-card">
-<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-dash-key"></i>Monthly estimate, annual total split by Pakistan's imports</span><span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
-${Plot.plot({
-  width: chartWidth, height: 320, marginLeft: 48, marginTop: 24,
-  x: {label: null, type: "utc"},
-  y: {label: "GW shipped per month", grid: true, zero: true, nice: true},
-  marks: [
-    Plot.rectY(annualBars, {x1: "start", x2: "end", y1: 0, y2: "avg", insetLeft: 1, insetRight: 1, className: "annual-fill"}),
-    Plot.text(annualBars, {x: d => new Date((d.start.getTime() + d.end.getTime()) / 2), frameAnchor: "top",
-      text: d => `${d.year}: ${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
-    Plot.areaY(shipFilled, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
-    Plot.lineY(reported, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
-    Plot.lineY(allocated, {x: "date", y: "gw_central", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
-    Plot.ruleY([0]),
-    Plot.tip(shipFilled, Plot.pointerX({x: "date", y: "gw_central",
-      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nChina's annual total split by Pakistan's imports" : ""}`}))
-  ]
-})}</div>`
-```
-<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The split doesn't change the 2025 total. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, so it reflects a real slowdown in shipments rather than missing records.</p>
-
-```{ojs}
-//| echo: false
-pubInside = published.filter(d => d.within_range === "True").length
-html`<p>The annual figures are consistent with published estimates of panels shipped from China to Pakistan: Renewables First's 16.6 GW and Ember's 17.0 GW for 2024, and Renewables First's 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). ${pubInside === published.length ? "All four fall" : `${pubInside} of the ${published.length} fall`} within our ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). These estimates also come from Chinese customs data, so they show that the data have been processed consistently, rather than confirming the totals independently.</p>`
-```

@@ -69,5 +69,5 @@ All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://g
 
 - **Source: UN Comtrade.** UN Comtrade data are copyright of the United Nations. The extract here is small and is republished under the small-data provision of the [UN Comtrade re-dissemination policy](https://uncomtrade.org/docs/re-dissemination-of-data/); use is subject to the [UN Comtrade licence agreement](https://comtrade.un.org/en/license-agreement).
 - China's monthly panel exports to Pakistan from Chinese customs (for checking) and estimates for 2017–2021 (for context): [Ember, China solar exports data](https://ember-energy.org/data/china-solar-exports-data), licensed under CC-BY-4.0.
-- China's total module exports in GW: InfoLink Consulting, as reported by [pv magazine](https://www.pv-magazine.com/2025/02/07/china-exports-235-9-gw-of-solar-panels-in-2024/) and [TaiyangNews](https://taiyangnews.info/business/china-exported-154-8-gw-solar-modules-in-2022).
+- China's total module exports in GW: InfoLink Consulting, as reported by TaiyangNews for [2021–2022](https://taiyangnews.info/business/china-exported-154-8-gw-solar-modules-in-2022) and [2025](https://taiyangnews.info/business/solar-module-shipment-2025-ranking), and by pv magazine for [2023–2024](https://www.pv-magazine.com/2025/02/07/china-exports-235-9-gw-of-solar-panels-in-2024/).
 - Code: MIT licence.

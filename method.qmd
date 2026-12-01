@@ -51,7 +51,7 @@ The calibrated values move more between years than technology change would expla
 
 ### How this differs from Ember's export figures {#vs-ember}
 
-Ember's [China solar exports data](https://ember-energy.org/data/china-solar-exports-data) use China's own customs releases and convert export value to capacity with InfoLink's average monthly price per watt. This project differs in four ways:
+Ember's [China solar exports data](https://ember-energy.org/data/china-solar-exports-data) use China's own customs releases and convert export value to capacity with InfoLink's average monthly price per watt. This project differs in four main ways:
 
 - It converts weight rather than value.
 - It starts in 2022, because UN Comtrade's 6-digit codes do not separate panels from cells and LEDs before then. China's national 8-digit codes do, so Ember's series starts in 2017.
