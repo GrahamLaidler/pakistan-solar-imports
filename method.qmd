@@ -4,7 +4,7 @@ title: "Method"
 
 {{< include _setup.qmd >}}
 
-## Data
+## Data {#data}
 
 All trade data come from [UN Comtrade](https://comtradeplus.un.org/) through its API. The pipeline downloads annual and monthly records from 2017 onwards for:
 

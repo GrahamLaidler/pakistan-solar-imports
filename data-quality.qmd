@@ -64,7 +64,7 @@ lagOther = lag.filter(d => d.lag_months !== 1)
 html`<p>A one-month lag fits best: changes in China's exports are matched by changes in Pakistan's imports a month later (correlation ${d3.format(".2f")(lagBest.correlation_of_changes)}), but not at other lags (${d3.format(".2f")(d3.min(lagOther, d => d.correlation_of_changes))} to ${d3.format(".2f")(d3.max(lagOther, d => d.correlation_of_changes))}).</p>`
 ```
 
-### Annual values
+### Annual values {#annual-values}
 
 The pipeline compares the two each year ([reconciliation_annual.csv](data/processed/reconciliation_annual.csv)), allowing for:
 
