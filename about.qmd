@@ -26,7 +26,7 @@ This project was built with Claude Code, an AI coding assistant, working from in
 
 - Every assumption about the source data, such as no duplicate records, complete months and monthly totals that add up to the annual figure, is an automated check. A wrong assumption shows up as a failed check.
 - Each check is tested on deliberately wrong data to confirm it catches the problem, and the estimation steps are tested on small examples with known answers.
-- The weight-based estimates are compared with value-based estimates and with published estimates, and the pipeline warns if they differ by more than a set amount. These comparisons all rest on China's customs data, so agreement shows the data have been processed consistently rather than confirming the totals ([Method](method.qmd#vs-ember), [Data quality](data-quality.qmd#checks-on-the-estimates)).
+- The weight-based estimates are compared with value-based estimates and with published estimates, and the pipeline warns if they differ by more than a set amount. These comparisons all rest on China's customs data, so agreement shows the data have been processed consistently rather than confirming the totals ([Data quality](data-quality.qmd#checks-on-the-estimates)).
 - A separate AI agent, given only the files, reviewed the method sceptically, and its findings led to several changes.
 - Results were checked for plausibility, which caught several problems in early versions.
 
