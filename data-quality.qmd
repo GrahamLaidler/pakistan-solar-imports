@@ -91,6 +91,12 @@ The pipeline also checks its own estimates ([Method](method.qmd)). It stops with
 - an installed-capacity estimate exceeds the top of the range of panels shipped since 2022, which would mean many panels came from before 2022 or from other countries, or that the shipment estimates are too low
 - splitting 2025 by China's monthly figures instead of Pakistan's imports changes shipments to June 2025 by more than 5%.
 
+```{ojs}
+//| echo: false
+pubInside = published.filter(d => d.within_range === "True").length
+html`<p>${pubInside === published.length ? "The latest run passes" : "The latest run fails"} the check on published shipment estimates. The published estimates of panels shipped from China to Pakistan are <a href="https://renewablesfirst.org/resources/in-the-news/chinese-solar-panel-imports-to-pakistan-are-soaring-this-year">Renewables First's</a> 16.6 GW and <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's</a> 17.0 GW for 2024, and <a href="https://www.brecorder.com/news/40418229">Renewables First's</a> 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). ${pubInside === published.length ? "All four fall" : `${pubInside} of the ${published.length} fall`} within our ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). These estimates also come from Chinese customs data, so they show that the data have been processed consistently, rather than confirming the totals independently.</p>`
+```
+
 ## Latest validation report
 
 Summary of the checks from the most recent run. "Info" records known features of the source data, such as months with no trade in minor product codes.

@@ -21,24 +21,6 @@ html`<div class="tiles">
 </div>`
 ```
 
-## Other published estimates
-
-Several organisations have estimated how much solar Pakistan has, in different ways:
-
-- **Satellite images.** [TransitionZero](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) counted panels on high-resolution images of sample areas and scaled the count up to the whole country.
-- **A survey.** [PRIED](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) (Policy Research Institute for Equitable Development) interviewed about 5,300 households and businesses and scaled their answers up. Its study was published jointly with TransitionZero's.
-- **Trade data.** [Ember](https://ember-energy.org/data/china-solar-exports-data) converts the value of China's exports to Pakistan into capacity using average market prices per watt.
-- **Official records.** The [net-metering register](https://www.pv-magazine.com/2026/01/20/pakistans-installed-pv-capacity-estimated-above-27-gw/) counts only systems registered to sell power back to the grid.
-
-The satellite and survey estimates measure what has been installed, but only from samples. Trade data cover every recorded shipment, but count panels when they are shipped, not when they are installed.
-
-## These estimates
-
-- **Based on weight.** Each year, watts per kilogram are calibrated by dividing [InfoLink Consulting's estimate](data.qmd#sources-and-licence) of China's total panel exports in GW by the total weight China exported ([Method](method.qmd#calibration)).
-- **From China's records.** Pakistan's import records report only the value of the panels, not their weight (the weights shown for Pakistan in UN Comtrade are estimated from the value), so these estimates use China's export records, which include the measured weight ([Data quality](data-quality.qmd#pakistan-weights)).
-- **With a range.** The calibrated watts per kilogram vary by about 10% from year to year, so each estimate is given with a range of ±10% around the central figure. The range is a rough guide rather than an analytical measure of uncertainty ([Method](method.qmd#calibration)).
-- **Updated monthly.** An [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) re-downloads the data, runs automated checks and rebuilds these pages each month. The annual and monthly estimates extend as new months are published; the comparison with other estimates stays at June 2025, because those estimates are fixed at that date.
-
 ## Annual and monthly estimates
 
 ```{ojs}
@@ -67,16 +49,25 @@ ${Plot.plot({
   ]
 })}</div>`
 ```
-<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The split doesn't change the 2025 total. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, so it reflects a real slowdown in shipments rather than missing records.</p>
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, suggesting that this reflects a real decrease in shipments rather than missing records.</p>
 
-```{ojs}
-//| echo: false
-pubInside = published.filter(d => d.within_range === "True").length
-html`<p>The annual figures are consistent with published estimates of panels shipped from China to Pakistan: Renewables First's 16.6 GW and Ember's 17.0 GW for 2024, and Renewables First's 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). ${pubInside === published.length ? "All four fall" : `${pubInside} of the ${published.length} fall`} within our ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). These estimates also come from Chinese customs data, so they show that the data have been processed consistently, rather than confirming the totals independently.</p>`
-```
+How the estimates are made:
 
+- **Based on weight.** Each year, watts per kilogram are calibrated by dividing [InfoLink Consulting's estimate](data.qmd#sources-and-licence) of China's total panel exports in GW by the total weight China exported ([Method](method.qmd#calibration)).
+- **From China's records.** Pakistan's import records report only the value of the panels, not their weight (the weights shown for Pakistan in UN Comtrade are estimated from the value), so these estimates use China's export records, which include the measured weight ([Data quality](data-quality.qmd#pakistan-weights)).
+- **With a range.** The calibrated watts per kilogram vary by about 10% from year to year, so each estimate is given with a range of ±10% around the central figure. The range is a rough guide rather than an analytical measure of uncertainty ([Method](method.qmd#calibration)).
+- **Updated monthly.** An [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) re-downloads the data, runs automated checks and rebuilds these pages each month. The annual and monthly estimates extend as new months are published; the [comparison with published estimates](#comparison) stays at June 2025, because those estimates are fixed at that date.
 
-## Comparison with other estimates
+## Comparison with published estimates {#comparison}
+
+Several organisations have estimated how much solar Pakistan has, in different ways:
+
+- **Satellite images.** [TransitionZero](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) counted panels on high-resolution images of sample areas and scaled the count up to the whole country.
+- **A survey.** [PRIED](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) (Policy Research Institute for Equitable Development) interviewed about 5,300 households and businesses and scaled their answers up. Its study was published jointly with TransitionZero's.
+- **Trade data.** [Ember](https://ember-energy.org/data/china-solar-exports-data) converts the value of China's exports to Pakistan into capacity using average market prices per watt.
+- **Official records.** The [net-metering register](https://www.pv-magazine.com/2026/01/20/pakistans-installed-pv-capacity-estimated-above-27-gw/) counts only systems registered to sell power back to the grid.
+
+The satellite and survey estimates measure what has been installed, but only from samples. Trade data cover every recorded shipment, but count panels when they are shipped, not when they are installed.
 
 ```{ojs}
 //| echo: false
@@ -115,10 +106,10 @@ ${Plot.plot({
 ```{ojs}
 //| echo: false
 emberSame = d3.sum(emberM.filter(d => d.period >= 202201 && d.period <= 202506), d => d.ember_gw)
-html`<p>By June 2025, about <strong>${fmt0(ship.shipped_since_2022_gw_central)} GW</strong> of panels (range ${fmt0(ship.shipped_since_2022_gw_low)}–${fmt0(ship.shipped_since_2022_gw_high)} GW) had been shipped from China to Pakistan since January 2022. That is ${fmt0(pr.gap_gw_central)} GW more than the survey finds installed and ${fmt0(tz.gap_gw_central)} GW more than the satellite estimate, or ${fmt0(Math.min(pr.gap_gw_low, tz.gap_gw_low))}–${fmt0(Math.max(pr.gap_gw_high, tz.gap_gw_high))} GW allowing for the ranges on both sides. The installed estimates also include panels bought before 2022, a further ${fmt0(ship.shipped_before_2022_gw_ember)} GW in 2017–2021 according to Ember's data, so the full gap is larger still. Our figure is also about ${d3.format(".0%")(ship.shipped_since_2022_gw_central / emberSame - 1)} above Ember's for the same period (${fmt0(ship.shipped_since_2022_gw_central)} GW against ${fmt0(emberSame)} GW).</p>`
+html`<p>By June 2025, this project estimates about <strong>${fmt0(ship.shipped_since_2022_gw_central)} GW</strong> of panels (range ${fmt0(ship.shipped_since_2022_gw_low)}–${fmt0(ship.shipped_since_2022_gw_high)} GW) had been shipped from China to Pakistan since January 2022. That is ${fmt0(pr.gap_gw_central)} GW more than the survey finds installed and ${fmt0(tz.gap_gw_central)} GW more than the satellite estimate, or ${fmt0(Math.min(pr.gap_gw_low, tz.gap_gw_low))}–${fmt0(Math.max(pr.gap_gw_high, tz.gap_gw_high))} GW allowing for the ranges on both sides. The installed estimates also include panels bought before 2022, a further ${fmt0(ship.shipped_before_2022_gw_ember)} GW in 2017–2021 according to Ember's data, so the full gap is larger still. Our figure is also about ${d3.format(".0%")(ship.shipped_since_2022_gw_central / emberSame - 1)} above Ember's for the same period (${fmt0(ship.shipped_since_2022_gw_central)} GW against ${fmt0(emberSame)} GW).</p>`
 ```
 
-Possible reasons for these differences, which the data can't separate:
+Possible reasons for these differences:
 
 - **Panels shipped but not yet installed.** Panels in transit or held in stock count as shipped but not installed. Shipments are dated when they leave China, so in mid-2025 roughly 1–2 GW would still have been at sea.
 - **Samples that don't represent the whole country.** Both installed estimates scale up a sample of satellite images or surveyed households and businesses. An unrepresentative sample, for example too few rural areas, would make the national total too low or too high.
