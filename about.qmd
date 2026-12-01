@@ -4,26 +4,31 @@ title: "About"
 
 ## About this project
 
-This is a personal project by Graham Laidler, a statistician who works on trade data. It was built to explore how far public customs records can go in measuring the solar boom in Pakistan, and how to deal with the problems found in those records.
+This is a personal project by Graham Laidler, a statistician who works with international trade data. It was built to see how far public customs records can go in measuring Pakistan's solar boom, and how to deal with the problems found in those records.
 
-Pakistan was chosen because its solar growth has largely bypassed official energy statistics, making trade data one of the few ways to measure it. The approach, converting the weight of panels exported to a country into generating capacity, applies to any country that imports most of its panels.
+Pakistan's solar growth has largely bypassed official energy statistics, which makes trade data one of the few ways to measure it. The project converts the weight of panels in China's export records into generating capacity, and compares the result with satellite and survey estimates of what has been installed ([Summary](index.qmd)). Because it relies on China's records, the method could be applied to any country that buys most of its panels from China.
 
-## How it works
+## How it's built
 
-- A Python pipeline downloads the data from the UN Comtrade API, tidies it, runs automated checks, and produces the estimates.
-- A test suite checks that each data check fails on deliberately broken data, and that the estimates give known answers on known inputs.
-- A GitHub Actions workflow re-runs everything each month. **If any check reports an error, nothing is published.**
-- This website is built with Quarto and Observable Plot directly from the pipeline's output files.
+- A Python pipeline downloads the data from the UN Comtrade API, tidies it, runs automated checks and produces the estimates.
+- A GitHub Actions workflow re-runs everything each month. If a check reports an error, the run stops and the site keeps its previous figures.
+- This website is built with Quarto and Observable Plot, directly from the pipeline's output files.
+
+## Reusing it
+
+The code, data and estimates are in the [GitHub repository](https://github.com/GrahamLaidler/pakistan-solar-imports), and its README explains how to run the pipeline. Running it requires Python 3.13, uv and a free UN Comtrade API key. Each output file is described on the [Data](data.qmd) page.
+
+The code is under the MIT licence, and the estimates and text under CC-BY-4.0. UN Comtrade's original records remain under UN Comtrade's terms ([Sources and licence](data.qmd#sources-and-licence)).
 
 ## How AI tools were used
 
-This project was built with Claude Code, an AI coding assistant, working from my instructions. I set the questions and the method, and reviewed every result. The AI wrote most of the code, under these quality controls:
+This project was built with Claude Code, an AI coding assistant, working from instructions. The AI wrote the code, under these quality controls:
 
-- **Checks on the data, not just the code.** Every assumption about the source data (no duplicates, complete months, monthly totals matching annual totals, consistent product codes) is an automated check, so a wrong assumption shows up as a failed check, not a silent error.
-- **Tests that must fail.** Each data check is tested against deliberately broken data to prove it catches the problem. The estimation steps are tested on small examples with known answers; their assumptions, such as how China's annual total is spread across months when its monthly records are missing, are judgements that tests can't confirm.
-- **Cross-checks.** Capacity is estimated by weight and checked against value, and compared automatically with published estimates. Neither check is fully independent, because they rest on the same Chinese customs data; the Method page explains what each one does and doesn't show.
-- **An independent review.** A separate AI agent, given only the files, reviewed the method sceptically. Its findings led to comparing the two countries' records month by month with a shipping lag, and to wider, more realistic ranges on the comparison with installed capacity.
-- **Reviewing results for plausibility.** Several issues were caught this way and fixed at the source. For example, a first version compared the two countries' weights before the checks showed that Pakistan's weights are derived from value. Another first version treated a half-year of 2022 data as a full year.
+- Every assumption about the source data, such as no duplicate records, complete months and monthly totals that add up to the annual figure, is an automated check. A wrong assumption shows up as a failed check.
+- Each check is tested on deliberately wrong data to confirm it catches the problem, and the estimation steps are tested on small examples with known answers.
+- The weight-based estimates are compared with value-based estimates and with published estimates, and the pipeline warns if they differ by more than a set amount. These comparisons all rest on China's customs data, so agreement shows the data have been processed consistently rather than confirming the totals ([Method](method.qmd#vs-ember), [Data quality](data-quality.qmd#checks-on-the-estimates)).
+- A separate AI agent, given only the files, reviewed the method sceptically, and its findings led to several changes.
+- Results were checked for plausibility, which caught several problems in early versions.
 
 The full history of changes is in the [repository](https://github.com/GrahamLaidler/pakistan-solar-imports/commits/main).
 

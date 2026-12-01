@@ -9,7 +9,7 @@ In just a few years, Pakistan has become one of the world's largest buyers of so
 
 This project estimates those shipments from [UN Comtrade](https://comtradeplus.un.org/), the UN's database of countries' customs records, and compares them with satellite and survey estimates of what has been installed. Customs records give the value and weight of panels, not their generating capacity. Existing estimates, such as [Ember's](https://ember-energy.org/data/china-solar-exports-data), convert value using average prices per watt; this project converts weight instead.
 
-UN Comtrade data is freely available through a public API, so the estimates are rebuilt automatically each month, and the same method could be applied to any country that imports most of its panels.
+UN Comtrade data is freely available through a public API, so the estimates are rebuilt automatically each month, and the same method could be applied to any country that imports most of its panels from China.
 
 ```{ojs}
 //| echo: false
