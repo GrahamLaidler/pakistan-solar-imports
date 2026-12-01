@@ -4,7 +4,7 @@ title: "Data quality"
 
 {{< include _setup.qmd >}}
 
-Each monthly run of the pipeline checks the source data and its own estimates. An error stops publication; warnings and information notes are listed in the [report](#latest-validation-report) at the end of this page. Each check has a test confirming that it fails on deliberately broken data.
+Customs records are not always complete or consistent. This page sets out the data quality issues found in the UN Comtrade data, and how the project handles them. It explains the checks the pipeline runs every month, both on the source data and the computed estimates. The results of the latest checks are listed in the [validation report](#latest-validation-report) at the end of the page; each check includes a test confirming that it fails on deliberately broken data.
 
 ## Problems in the source data
 
@@ -133,7 +133,7 @@ html`<p>There are four published estimates of panels shipped from China to Pakis
 
 ## Latest validation report
 
-Alongside the checks on the estimates, the pipeline checks the downloaded data each month for problems that could distort the results: duplicate or missing records, months that don't add up to the annual total, values far out of line with the rest of a series, and weights that look calculated rather than measured. Most of the current warnings are the problems described above: `derived_weights` relates to Pakistan's estimated weights, `hs_versions` to the 2022 code change, and `recent_months_low` to the falls in shipments. `unit_value_outliers` flags implausible item counts in Pakistan's records, although the project doesn't use these counts, and `monthly_vs_annual` flags months that don't add up to the annual total. Information notes record known gaps that need no action, such as product codes with only annual records.
+Alongside the checks on the estimates, the pipeline checks the downloaded data each month for problems that could distort the results: duplicate or missing records, months that don't add up to the annual total, values far out of line with the rest of a series, and weights that look calculated rather than measured. The pipeline stops if the downloaded data contain duplicate records (two figures for the same month or year, country, partner, flow and product code), records with a blank or negative value, or more trade with China than with the whole world. Checks that pass leave no entry, so the latest run lists none of these. Most of the current warnings are the problems described above: `derived_weights` relates to Pakistan's estimated weights, `hs_versions` to the 2022 code change, `recent_months_low` to the falls in shipments, and `monthly_completeness` to missing months. `unit_value_outliers` flags implausible item counts in Pakistan's records, although the project doesn't use these counts, and `monthly_vs_annual` flags months that don't add up to the annual total. Information notes record known gaps that need no action, such as product codes with only annual records.
 
 ```{ojs}
 //| echo: false
