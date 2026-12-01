@@ -190,8 +190,30 @@ def check_recent_months_low(df: pd.DataFrame, n_recent: int = 6, factor: float =
     return issues
 
 
+# UN Comtrade's re-dissemination policy lets free services offer up to 100,000 original
+# records (https://uncomtrade.org/docs/re-dissemination-of-data/). solar_trade_long.csv
+# republishes original records, so publication stops before it reaches that limit.
+REDISSEMINATION_LIMIT = 100_000
+REDISSEMINATION_WARN_SHARE = 0.9
+
+
+def check_record_limit(df: pd.DataFrame, limit: int = REDISSEMINATION_LIMIT,
+                       warn_share: float = REDISSEMINATION_WARN_SHARE) -> list[Issue]:
+    n = len(df)
+    if n >= limit:
+        return [Issue("record_limit", "error",
+                      f"{n:,} original UN Comtrade records would be republished; UN Comtrade's "
+                      f"re-dissemination policy allows free services up to {limit:,}")]
+    if n >= limit * warn_share:
+        return [Issue("record_limit", "warning",
+                      f"{n:,} original UN Comtrade records republished, approaching the "
+                      f"{limit:,} allowed for free services")]
+    return []
+
+
 def run_all(df: pd.DataFrame, last_complete_year: int) -> list[Issue]:
     issues: list[Issue] = []
+    issues += check_record_limit(df)
     issues += check_unique_keys(df)
     issues += check_values(df)
     issues += check_hs_versions(df)

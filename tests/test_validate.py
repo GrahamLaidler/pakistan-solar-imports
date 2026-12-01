@@ -107,3 +107,19 @@ def test_old_code_after_2022_warns():
 def test_unexpected_hs_code_raises():
     with pytest.raises(ValueError):
         tidy([rec("202401", 1.0, code="999999")])
+
+
+def test_record_limit_passes_below_warning_level():
+    df = tidy(clean_year())  # 13 records
+    assert validate.check_record_limit(df, limit=100) == []
+
+
+def test_record_limit_warns_when_close():
+    df = tidy(clean_year())
+    assert severities(validate.check_record_limit(df, limit=14), "record_limit") == ["warning"]
+
+
+def test_record_limit_fails_at_limit():
+    df = tidy(clean_year())
+    assert severities(validate.check_record_limit(df, limit=13), "record_limit") == ["error"]
+    assert severities(validate.check_record_limit(df, limit=10), "record_limit") == ["error"]

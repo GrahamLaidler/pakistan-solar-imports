@@ -18,6 +18,7 @@ Pakistan's rooftop solar boom has largely happened outside official energy stati
 
 | Check | What it catches | Severity if found |
 |---|---|---|
+| Record limit | More original UN Comtrade records republished than the re-dissemination policy allows free services (100,000); warns from 90,000 | error |
 | Unique keys | Duplicate records | error |
 | Values | Negative or missing values | error |
 | Bilateral within world | Trade with one partner exceeding trade with the world | error |
