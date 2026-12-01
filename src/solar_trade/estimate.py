@@ -239,8 +239,10 @@ def ember_monthly() -> pd.DataFrame:
 
 def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MONTHS,
                              split: str = "imports") -> pd.DataFrame:
-    """Monthly GW shipped from China, filling years where UN Comtrade has only China's
-    annual total (for example 2025) by splitting that total across months.
+    """Monthly GW shipped from China. Where UN Comtrade has China's annual total for a year
+    but not all 12 monthly records (2025 at the time of writing), the months that are
+    missing are filled by splitting what the annual total leaves after the reported months.
+    Once all 12 months are published, they are used as they are and nothing is split.
 
     split="imports" (used for the estimates): in proportion to Pakistan's monthly import
     values in UN Comtrade, shifted by the shipping lag (Pakistan's imports in month m+lag
@@ -249,24 +251,31 @@ def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MO
     weights from Chinese customs, as published by Ember. Falls back to Pakistan's imports
     if those months are not available.
 
-    Columns: period, year, month, gw_central, gw_low, gw_high, source, split.
+    If the reported months already exceed the annual total, the missing months are set to
+    zero and `remainder_negative` is True (check_split reports it).
+
+    Columns: period, year, month, gw_central, gw_low, gw_high, source, remainder_negative, split.
     """
     if split not in SPLIT_METHODS:
         raise ValueError(f"split must be one of {SPLIT_METHODS}")
     china_m = ember_monthly().set_index("period")["weight_kg"]
     m = capacity_monthly(df)[["period", "year", "month", "gw_central", "gw_low", "gw_high"]].assign(
-        source="China monthly record")
+        source="China monthly record", remainder_negative=False)
     annual = capacity_annual(df)
     pk = solar_series(df, "M", "PAK", "CHN", "M").set_index("period")["value_usd"]
     filled = [m]
+    bands = ("gw_central", "gw_low", "gw_high")
     for _, a in annual.iterrows():
         year = int(a["year"])
-        have = set(m.loc[m["year"] == year, "month"].dropna().astype(int))
+        reported = m[m["year"] == year]
+        have = set(reported["month"].dropna().astype(int))
         if len(have) == 12:
             continue
-        if have:
-            raise ValueError(f"{year}: partial China monthly data; allocation not implemented")
-        months = pd.period_range(f"{year}-01", periods=12, freq="M")
+        months = [p for p in pd.period_range(f"{year}-01", periods=12, freq="M") if p.month not in have]
+        rest = {b: a[b] - reported[b].sum() for b in bands}
+        negative = bool(rest["gw_central"] < 0)
+        if negative:
+            rest = {b: 0.0 for b in bands}
         weights = pd.Series([china_m.get(p.strftime("%Y%m")) for p in months], dtype="float64")
         source = "China annual total split by China's monthly export weights (Chinese customs, via Ember)"
         if split == "imports" or weights.isna().any() or weights.sum() <= 0:
@@ -276,13 +285,15 @@ def monthly_shipments_filled(df: pd.DataFrame, lag_months: int = SHIPPING_LAG_MO
             weights = pd.Series([pk.get(p.strftime("%Y%m")) for p in months], dtype="float64")
             source = "China annual total split by Pakistan's monthly imports (no lag)"
         if weights.isna().any() or weights.sum() <= 0:
-            weights = pd.Series([1.0] * 12)
+            weights = pd.Series([1.0] * len(months))
             source = "China annual total split evenly across months"
+        if have:
+            source = source.replace("China annual total",
+                                    f"Rest of China annual total after {len(have)} monthly records")
         share = weights / weights.sum()
         filled.append(pd.DataFrame({
-            "period": [p.strftime("%Y%m") for p in months], "year": year, "month": range(1, 13),
-            "gw_central": share * a["gw_central"], "gw_low": share * a["gw_low"],
-            "gw_high": share * a["gw_high"], "source": source}))
+            "period": [p.strftime("%Y%m") for p in months], "year": year, "month": [p.month for p in months],
+            **{b: share.values * rest[b] for b in bands}, "source": source, "remainder_negative": negative}))
     out = pd.concat(filled, ignore_index=True).sort_values("period").reset_index(drop=True)
     if out["period"].duplicated().any():
         raise ValueError("duplicate months after filling")
@@ -456,6 +467,25 @@ def check_estimates(cal: pd.DataFrame, cap: pd.DataFrame, published: pd.DataFram
             issues.append(Issue("methods_agree", "warning",
                                 f"{int(r['year'])}: value-based estimate {r['gw_value_crosscheck']:.1f} GW differs "
                                 f"from weight-based {r['gw_central']:.1f} GW by {diff:+.0%}"))
+    return issues
+
+
+def check_split(filled: pd.DataFrame) -> list:
+    """Report which years' monthly estimates are split from China's annual total
+    (info), and warn where China's reported months already exceed its annual total."""
+    from .validate import Issue
+    issues = []
+    f = filled[filled["source"] != "China monthly record"]
+    for year, g in f.groupby("year"):
+        n = len(g)
+        what = ("UN Comtrade has no monthly records from China" if n == 12
+                else f"UN Comtrade has China's monthly records for {12 - n} months")
+        issues.append(Issue("monthly_split", "info",
+                            f"{int(year)}: {what}; {n} months split from China's annual total ({g['source'].iloc[0]})"))
+        if g["remainder_negative"].any():
+            issues.append(Issue("monthly_split", "warning",
+                                f"{int(year)}: China's {12 - n} monthly records exceed its annual total; "
+                                f"the other {n} months are set to zero"))
     return issues
 
 

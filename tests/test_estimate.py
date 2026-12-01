@@ -90,6 +90,49 @@ def test_annual_total_is_split_by_lagged_import_shares(monkeypatch, tmp_path):
     assert len(f) == 24 and not f["period"].duplicated().any()
 
 
+def _cal_2024_2025(monkeypatch, tmp_path):
+    cal_file = tmp_path / "gw.csv"
+    pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)
+    monkeypatch.setattr(estimate, "CALIBRATION_FILE", cal_file)
+
+
+def test_partial_china_months_fill_only_the_missing_months(monkeypatch, tmp_path):
+    # China reports Jan-Mar 2025 (30,000 t = 0.6 GW); the rest of its 120,000 t annual total
+    # (1.8 GW) is split over Apr-Dec by Pakistan's imports May 2025 - Jan 2026 (all equal here)
+    _cal_2024_2025(monkeypatch, tmp_path)
+    recs = _two_year_records() + series(2025, CN, PK, "X", 1e7, monthly_weight=1e7, months=range(1, 4))
+    f = estimate.monthly_shipments_filled(tidy(recs), split="imports")
+    y25 = f[f["year"] == 2025].set_index("month")
+    assert y25["gw_central"].sum() == pytest.approx(2.4)               # annual total kept
+    assert y25.loc[1:3, "gw_central"].tolist() == pytest.approx([0.2] * 3)
+    assert (y25.loc[1:3, "source"] == "China monthly record").all()
+    assert y25.loc[4:12, "gw_central"].tolist() == pytest.approx([0.2] * 9)
+    assert y25.loc[4:12, "source"].str.startswith("Rest of China annual total after 3 monthly records").all()
+    assert len(f) == 24 and not f["period"].duplicated().any()
+    checks = [(i.check, i.severity) for i in estimate.check_split(f)]
+    assert checks == [("monthly_split", "info")]
+
+
+def test_full_china_months_replace_the_split(monkeypatch, tmp_path):
+    _cal_2024_2025(monkeypatch, tmp_path)
+    recs = _two_year_records() + series(2025, CN, PK, "X", 1e7, monthly_weight=1e7)
+    f = estimate.monthly_shipments_filled(tidy(recs), split="imports")
+    assert (f["source"] == "China monthly record").all() and len(f) == 24
+    assert f[f["year"] == 2025]["gw_central"].tolist() == pytest.approx([0.2] * 12)
+    assert estimate.check_split(f) == []
+    # the annual-only fixture is reported as split
+    f0 = estimate.monthly_shipments_filled(tidy(_two_year_records()), split="imports")
+    assert [i.message[:4] for i in estimate.check_split(f0)] == ["2025"]
+
+
+def test_reported_months_above_the_annual_total_warn(monkeypatch, tmp_path):
+    _cal_2024_2025(monkeypatch, tmp_path)
+    recs = _two_year_records() + series(2025, CN, PK, "X", 5e7, monthly_weight=5e7, months=range(1, 4))
+    f = estimate.monthly_shipments_filled(tidy(recs), split="imports")
+    assert f[(f["year"] == 2025) & (f["month"] > 3)]["gw_central"].sum() == 0
+    assert ("monthly_split", "warning") in [(i.check, i.severity) for i in estimate.check_split(f)]
+
+
 def test_installed_comparison_and_warning(monkeypatch, tmp_path):
     cal_file = tmp_path / "gw.csv"
     pd.DataFrame({"year": [2024, 2025], "china_module_exports_gw": [20.0, 20.0]}).to_csv(cal_file, index=False)

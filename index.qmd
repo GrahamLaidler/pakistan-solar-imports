@@ -27,11 +27,16 @@ html`<div class="tiles">
 //| echo: false
 annualBars = capAnnual.map(d => ({...d, start: new Date(Date.UTC(d.year, 0, 1)), end: new Date(Date.UTC(d.year + 1, 0, 1)),
   avg: d.gw_central / 12}))
-reported = shipFilled.filter(d => !d.allocated)
-firstAllocated = shipFilled.findIndex(d => d.allocated)
-allocated = firstAllocated > 0 ? shipFilled.slice(firstAllocated - 1).filter((d, i) => i === 0 || d.allocated) : []
+// Runs of reported and split months; each run starts at the previous month so the line is continuous
+lineRuns = shipFilled.reduce((runs, d, i) => {
+  if (i === 0 || d.allocated !== shipFilled[i - 1].allocated)
+    runs.push({allocated: d.allocated, pts: i > 0 ? [shipFilled[i - 1]] : []})
+  runs[runs.length - 1].pts.push(d)
+  return runs
+}, [])
+lineSegs = lineRuns.flatMap((r, k) => r.pts.map(d => ({...d, run: k, dashed: r.allocated})))
 html`<div class="chart-card">
-<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span><span><i class="s1-dash-key"></i>Monthly estimate, annual total split by Pakistan's imports</span><span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
+<div class="legend"><span><i class="s1-line"></i>Monthly estimate</span>${splitYears.length ? html`<span><i class="s1-dash-key"></i>Monthly estimate, annual total split by Pakistan's imports</span>` : ""}<span><i class="s1-band-key"></i>Monthly range</span><span><i class="annual-key"></i>Annual total, shown as a monthly average</span></div>
 ${Plot.plot({
   width: chartWidth, height: 320, marginLeft: 48, marginTop: 24,
   x: {label: null, type: "utc"},
@@ -41,22 +46,22 @@ ${Plot.plot({
     Plot.text(annualBars, {x: d => new Date((d.start.getTime() + d.end.getTime()) / 2), frameAnchor: "top",
       text: d => `${d.year}: ${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
     Plot.areaY(shipFilled, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
-    Plot.lineY(reported, {x: "date", y: "gw_central", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
-    Plot.lineY(allocated, {x: "date", y: "gw_central", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
+    Plot.lineY(lineSegs.filter(d => !d.dashed), {x: "date", y: "gw_central", z: "run", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
+    Plot.lineY(lineSegs.filter(d => d.dashed), {x: "date", y: "gw_central", z: "run", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
     Plot.ruleY([0]),
     Plot.tip(shipFilled, Plot.pointerX({x: "date", y: "gw_central",
-      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nChina's annual total split by Pakistan's imports" : ""}`}))
+      title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nSplit from China's annual total by Pakistan's imports" : ""}`}))
   ]
-})}</div>`
+})}</div>
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the <a href="data.html#downloads">data</a>. ${splitYears.length ? `UN Comtrade has ${splitPhrase}, so the dashed line is ${splitYears.every(d => d.n === 12) ? "the annual total spread across months" : "the rest of the annual total spread across the other months"} in proportion to Pakistan's monthly import values a month later, not China's own monthly records. ` : ""}The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, suggesting that this reflects a real decrease in shipments rather than missing records.</p>`
 ```
-<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the [data](data.qmd#downloads). UN Comtrade has only China's annual total for 2025, so the dashed line for that year is the annual total spread across months in proportion to Pakistan's monthly import values a month later, not China's own monthly records. The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, suggesting that this reflects a real decrease in shipments rather than missing records.</p>
 
 How the estimates are made:
 
 - **Based on weight.** Each year, watts per kilogram are calibrated by dividing [InfoLink Consulting's estimate](data.qmd#sources-and-licence) of China's total panel exports in GW by the total weight China exported ([Method](method.qmd#calibration)).
 - **From China's records.** Pakistan's import records report only the value of the panels, not their weight (the weights shown for Pakistan in UN Comtrade are estimated from the value), so these estimates use China's export records, which include the measured weight ([Data quality](data-quality.qmd#pakistan-weights)).
 - **With a range.** The calibrated watts per kilogram vary by about 10% from year to year, so each estimate is given with a range of ±10% around the central figure. The range is a rough guide rather than an analytical measure of uncertainty ([Method](method.qmd#calibration)).
-- **Updated monthly.** An [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) re-downloads the data, runs automated checks and rebuilds these pages each month. The annual and monthly estimates extend as new months are published; the [comparison with published estimates](#comparison) stays at June 2025, because those estimates are fixed at that date.
+- **Updated monthly.** An [open pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports) re-downloads the data, runs automated checks and rebuilds these pages each month. The estimates extend when UN Comtrade publishes China's records for new periods, which may come monthly or only once a year; the [comparison with published estimates](#comparison) stays at June 2025, because those estimates are fixed at that date.
 
 ## Comparison with published estimates {#comparison}
 

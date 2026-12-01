@@ -58,7 +58,7 @@ The checks flag months far below the year before, which can mean incomplete repo
 The same shipments should appear in both countries' records. The pipeline compares Pakistan's import value with China's export value each year ([reconciliation_annual.csv](data/processed/reconciliation_annual.csv)), allowing for:
 
 - **valuation:** imports are valued including cost, insurance and freight (CIF), exports are "free on board" (FOB) without them, so Pakistan's import value would normally be 0–10% above China's export value
-- **timing:** each month of China's exports is compared with Pakistan's imports one month later (the shipping lag, below). For 2025, where China has only an annual record, it is compared with Pakistan's imports from February 2025 to January 2026
+- **timing:** each month of China's exports is compared with Pakistan's imports one month later (the shipping lag, below). Where China has only an annual record for a year, it is compared with Pakistan's imports over the 12 months starting a month later (February to January)
 - **product codes:** only months where both sides use the same code are compared. Pakistan used the old combined code until June 2022, so only China's June–December exports are compared that year.
 
 Pakistan recorded 6–21% less value than China each year from 2019 to 2023, and about 11% more in 2024 and 2025. Records of the same trade rarely match exactly even after these adjustments. The two customs services can classify the same shipment differently, some shipments clear customs more than a month after leaving China, and recent months are often revised. The data don't show which of these explain the gaps here, or why the gap changed direction in 2024. The capacity estimates use only China's records, so these differences don't affect them.
@@ -89,7 +89,9 @@ The pipeline also checks its own estimates ([Method](method.qmd)). It stops with
 - the value-based cross-check differs from the weight-based estimate by more than 15%
 - a published shipment estimate falls outside our range
 - an installed-capacity estimate exceeds the top of the range of panels shipped since 2022, which would mean many panels came from before 2022 or from other countries, or that the shipment estimates are too low
-- splitting 2025 by China's monthly figures instead of Pakistan's imports changes shipments to June 2025 by more than 5%.
+- in a year where UN Comtrade lacks some of China's monthly records, splitting the annual total by China's own monthly figures (from Ember) instead of Pakistan's imports changes shipments to June 2025 by more than 5%, or China's reported months already exceed its annual total.
+
+The validation report also records which years, if any, are split from China's annual total, so the switch to China's own monthly records shows there when UN Comtrade publishes them.
 
 ```{ojs}
 //| echo: false

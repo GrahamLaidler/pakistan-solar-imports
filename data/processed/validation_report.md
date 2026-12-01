@@ -1,4 +1,4 @@
-*Validation report generated 2026-11-29.*
+*Validation report generated 2026-12-01.*
 
 | Severity | Check | Detail |
 |---|---|---|
@@ -60,3 +60,4 @@
 | info | monthly_completeness | PAK->W00 M 854149 2023: minor code, months absent (probably no trade) [1] |
 | info | monthly_completeness | PAK->W00 M 854149 2024: minor code, months absent (probably no trade) [1] |
 | info | monthly_completeness | PAK->W00 M 854149 2025: minor code, months absent (probably no trade) [1, 2, 6] |
+| info | monthly_split | 2025: UN Comtrade has no monthly records from China; 12 months split from China's annual total (China annual total split by Pakistan's monthly imports (1-month lag)) |

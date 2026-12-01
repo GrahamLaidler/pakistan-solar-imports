@@ -18,6 +18,14 @@ emberM = (await FileAttachment("data/reference/ember_pakistan_panels_monthly.csv
 shipFilled =(await FileAttachment("data/processed/shipments_monthly_filled.csv").csv()).map(num)
   .filter(d => d.split === "imports")
   .map(d => ({...d, date: new Date(Date.UTC(d.year, d.month - 1, 1)), allocated: d.source !== "China monthly record"}))
+// Years where UN Comtrade lacks some or all of China's monthly records, so months are
+// split from China's annual total (2025 at the time of writing); empty once all are published
+splitYears = d3.groups(shipFilled.filter(d => d.allocated), d => d.year)
+  .map(([year, v]) => ({year, n: v.length, months: v.map(d => d.month)}))
+splitPhrase = new Intl.ListFormat("en-GB").format(splitYears.map(d => d.n === 12
+  ? `only China's annual total for ${d.year}`
+  : `China's monthly records for only ${12 - d.n} months of ${d.year}`))
+splitYearList = new Intl.ListFormat("en-GB").format(splitYears.map(d => String(d.year)))
 fmt1 = d3.format(",.1f")
 fmt0 = d3.format(",.0f")
 pct = d3.format("+.0%")

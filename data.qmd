@@ -14,8 +14,8 @@ All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://g
 | [calibration_specific_power.csv](data/processed/calibration_specific_power.csv) | Watts per kilogram and price per watt calibrated on China's world exports |
 | [comparison_published.csv](data/processed/comparison_published.csv) | Our estimates compared with published shipment figures (also based on trade data) |
 | [comparison_installed.csv](data/processed/comparison_installed.csv) | Cumulative shipments since 2022 compared with installed-capacity estimates from satellite images, a survey and the net-metering register, with the gap as a range |
-| [shipments_monthly_filled.csv](data/processed/shipments_monthly_filled.csv) | Monthly GW shipped, with China's 2025 annual total split across months (column `split`: `imports`, used for the estimates, or `china_monthly`, a check; see Method) |
-| [ember_pakistan_panels_monthly.csv](data/reference/ember_pakistan_panels_monthly.csv) | China's monthly panel exports to Pakistan from Chinese customs, with Ember's capacity estimate, from [Ember](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0). Used to check the 2025 monthly split and to show panels shipped before 2022 |
+| [shipments_monthly_filled.csv](data/processed/shipments_monthly_filled.csv) | Monthly GW shipped. Where UN Comtrade lacks some of China's monthly records, the annual total is split across those months (columns `source` and `split`: `imports`, used for the estimates, or `china_monthly`, a check; see Method) |
+| [ember_pakistan_panels_monthly.csv](data/reference/ember_pakistan_panels_monthly.csv) | China's monthly panel exports to Pakistan from Chinese customs, with Ember's capacity estimate, from [Ember](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0). Used to check the monthly split and to show panels shipped before 2022 |
 | [reexports_annual.csv](data/processed/reexports_annual.csv) | Pakistan's recorded exports and re-exports of solar panels to all countries, compared with China's exports to Pakistan (blank = nothing reported) |
 | [china_share_of_imports.csv](data/processed/china_share_of_imports.csv) | China's share of Pakistan's recorded solar panel imports by value, each year from 2022 |
 | [shipping_lag.csv](data/processed/shipping_lag.csv) | Correlation between monthly exports and imports at lags of 0–3 months, on values and on month-to-month changes |
@@ -50,7 +50,7 @@ All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://g
 | Column | Meaning |
 |---|---|
 | `gw_low`, `gw_central`, `gw_high` | The published installed-capacity estimate (low and high only where published) |
-| `shipped_since_2022_gw_*` | GW shipped since January 2022, with China's 2025 total split by Pakistan's imports a month later |
+| `shipped_since_2022_gw_*` | GW shipped since January 2022. Months missing from China's records are split from its annual total by Pakistan's imports a month later |
 | `shipped_gw_*_china_monthly_split`, `split_check_difference` | The same total split by China's own monthly customs figures (Ember), and the relative difference: a check only |
 | `shipped_before_2022_gw_ember` | Panels shipped from China to Pakistan in 2017–2021, from Ember's data (context only) |
 | `gap_gw_low`, `gap_gw_central`, `gap_gw_high` | Shipments minus installed capacity, as a range |

@@ -71,7 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     rx = tidy(rx_records) if rx_records else df.iloc[0:0]
     reexports = estimate.reexports_annual(rx, df)
     china_share = estimate.china_share_of_imports(df)
+    filled = pd.concat([estimate.monthly_shipments_filled(df, split=s) for s in estimate.SPLIT_METHODS],
+                       ignore_index=True)
     issues += estimate.check_estimates(cal, cap, published, installed, reexports, china_share)
+    issues += estimate.check_split(filled[filled["split"] == estimate.SPLIT_METHODS[0]])
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(PROCESSED_DIR / "solar_trade_long.csv", index=False)
     (PROCESSED_DIR / "validation_report.md").write_text(
@@ -89,8 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     installed.to_csv(PROCESSED_DIR / "comparison_installed.csv", index=False)
     reexports.to_csv(PROCESSED_DIR / "reexports_annual.csv", index=False)
     china_share.to_csv(PROCESSED_DIR / "china_share_of_imports.csv", index=False)
-    pd.concat([estimate.monthly_shipments_filled(df, split=s) for s in estimate.SPLIT_METHODS],
-              ignore_index=True).to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False)
+    filled.to_csv(PROCESSED_DIR / "shipments_monthly_filled.csv", index=False)
     estimate.shipping_lag(df).to_csv(PROCESSED_DIR / "shipping_lag.csv", index=False)
 
     n = pd.Series([i.severity for i in issues]).value_counts().to_dict() if issues else {}

@@ -288,5 +288,10 @@
   "check": "installed_comparison",
   "severity": "info",
   "message": "PRIED (2025-06): panels shipped since 2022 exceed this installed estimate by 6.3-15.1 GW"
+ },
+ {
+  "check": "monthly_split",
+  "severity": "info",
+  "message": "2025: UN Comtrade has no monthly records from China; 12 months split from China's annual total (China annual total split by Pakistan's monthly imports (1-month lag))"
  }
 ]

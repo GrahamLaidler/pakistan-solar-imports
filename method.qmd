@@ -47,7 +47,20 @@ The calibrated values move more between years than technology change would expla
 
 **2. Convert China's export weight to Pakistan into capacity:** weight × that year's W/kg. A range of ±10% is used, which is roughly how much the specific power calibration varies between years. This is a rough guide, not a statistical confidence interval: it does not account for panels sent to Pakistan having a different W/kg from China's average, for errors in reported weights, or for errors in InfoLink's totals.
 
-**3. Split 2025 into months.** Monthly estimates use China's monthly export weights. UN Comtrade has only China's annual total for 2025, so it is spread across months in proportion to Pakistan's monthly import values one month later, allowing for the typical time panels take to arrive ([Data quality](data-quality.qmd#records-compared)). This assumes a roughly constant price per watt within 2025, and puts about three-quarters of 2025's shipments in January–June. China's own monthly export weights, as published in [Ember's China solar exports data](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0), show a very similar monthly pattern.
+```{ojs}
+//| echo: false
+// Step 3 follows the data: it describes the split only while UN Comtrade lacks some of China's monthly records
+splitAll12 = splitYears.every(d => d.n === 12)
+firstHalfShare = splitYears.length === 1 && splitAll12
+  ? d3.sum(shipFilled.filter(d => d.year === splitYears[0].year && d.month <= 6), d => d.gw_central)
+    / d3.sum(shipFilled.filter(d => d.year === splitYears[0].year), d => d.gw_central)
+  : null
+splitCheck = installed.find(d => d.months_allocated_from_annual > 0 && d.split_check_difference != null)
+emberLink = html`<a href="https://ember-energy.org/data/china-solar-exports-data">Ember's China solar exports data</a>`
+html`<p><strong>3. ${splitYears.length ? `Split ${splitYearList} into months.` : "Monthly estimates."}</strong> ${splitYears.length ? "Monthly estimates use" : "They use"} China's monthly export weights. ${splitYears.length
+  ? html`UN Comtrade has ${splitPhrase}, so ${splitAll12 ? "it is spread across months" : "the rest of the annual total is spread across the other months"} in proportion to Pakistan's monthly import values one month later, allowing for the typical time panels take to arrive (<a href="data-quality.html#records-compared">Data quality</a>). This assumes a roughly constant price per watt within ${splitYearList}${firstHalfShare != null ? `, and puts about ${d3.format(".0%")(firstHalfShare)} of ${splitYears[0].year}'s shipments in January–June` : ""}. ${splitCheck ? html`China's own monthly export weights, as published in ${emberLink} (CC-BY-4.0), ${Math.abs(splitCheck.split_check_difference) <= 0.05 ? "show a very similar monthly pattern" : `give a different monthly pattern, changing shipments to ${splitCheck.as_of} by ${pct(splitCheck.split_check_difference)}`}.` : ""}`
+  : html`UN Comtrade has China's monthly records for every year. If it has only an annual total for a year, the pipeline spreads that total across months in proportion to Pakistan's monthly import values one month later, allowing for the typical time panels take to arrive (<a href="data-quality.html#records-compared">Data quality</a>).`}</p>`
+```
 
 ### How this differs from Ember's export figures {#vs-ember}
 
@@ -60,7 +73,16 @@ Ember's [China solar exports data](https://ember-energy.org/data/china-solar-exp
 
 Both conversions assume that panels sent to Pakistan are typical of China's exports. Converting value assumes they cost China's average price per watt, whereas converting weight assumes they have China's average watts per kilogram. Watts per kilogram depend mainly on panel design, and current panels fall in a narrow band. Price per watt also depends on brand, quality and contract terms, so it may vary more between buyers. Customs data can't test either assumption directly.
 
-The two methods give similar results, although this estimate is slightly higher: 44 GW compared to 40 GW for January 2022 to June 2025 (within the 10% range). The difference comes mainly from the conversion. Converting China's export value to Pakistan with China's average price per watt for each year (the last column of the table above) gives 2–8% less than converting its weight, because panels sent to Pakistan are worth slightly less per kilogram than China's exports overall. If those panels have average watts per kilogram but cost less per watt, the weight-based figures are right and value-based figures, including Ember's, are too low. If they cost the average per watt but are heavier for their power, the weight-based figures are too high. Customs data alone can't distinguish which is true.
+```{ojs}
+//| echo: false
+// Figures follow the data, so they stay right when China's monthly records change the totals
+vsShip = installed.find(d => d.as_of === "2025-06")
+vsEmber = d3.sum(emberM.filter(d => d.period >= 202201 && d.period <= 202506), d => d.ember_gw)
+vsDiff = vsShip.shipped_since_2022_gw_central / vsEmber - 1
+valueGaps = capAnnual.map(d => 1 - d.gw_value_crosscheck / d.gw_central)
+valueGapText = `${d3.format(".0f")(d3.min(valueGaps) * 100)}–${d3.format(".0f")(d3.max(valueGaps) * 100)}%`
+html`<p>The two methods give similar results, although this estimate is ${vsDiff >= 0 ? "slightly higher" : "slightly lower"}: ${fmt0(vsShip.shipped_since_2022_gw_central)} GW compared to ${fmt0(vsEmber)} GW for January 2022 to June 2025 (${Math.abs(vsDiff) <= 0.1 ? "within" : "outside"} the 10% range). The difference comes mainly from the conversion. Converting China's export value to Pakistan with China's average price per watt for each year (the last column of the table above) gives ${valueGapText} less than converting its weight, because panels sent to Pakistan are worth slightly less per kilogram than China's exports overall. If those panels have average watts per kilogram but cost less per watt, the weight-based figures are right and value-based figures, including Ember's, are too low. If they cost the average per watt but are heavier for their power, the weight-based figures are too high. Customs data alone can't distinguish which is true.</p>`
+```
 
 ## Limitations {#limitations}
 
