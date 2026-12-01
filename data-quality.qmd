@@ -10,7 +10,7 @@ Each monthly run of the pipeline checks the source data and its own estimates. A
 
 ### Pakistan's weights are calculated from value {#pakistan-weights}
 
-UN Comtrade marks Pakistan's weights as estimated, and every monthly weight is the value multiplied by one of a few fixed rates, such as 0.3447 kg per US dollar throughout 2024. The weights therefore add nothing to the value, so the estimates use China's weights, which are measured and vary from month to month as prices and products change.
+UN Comtrade marks Pakistan's weights as estimated, since every monthly weight is the reported value multiplied by one of a few fixed rates, such as 0.3447 kg per US dollar throughout 2024. The weights therefore add nothing to the value, so this project's estimates use China's weights instead, which are measured and vary from month to month as prices and products change.
 
 ```{ojs}
 //| echo: false
@@ -35,28 +35,24 @@ ${Plot.plot({
   ]
 })}</div>`
 ```
-<p class="chart-note">Solar panels (HS 854143), monthly. Pakistan's flat steps are its fixed rates.</p>
+<p class="chart-note">Solar panels (HS 854143), monthly. Pakistan's flat steps are the fixed rates used to convert its reported values to estimated weights.</p>
 
 ### Pakistan changed product code in mid-2022
 
-Pakistan recorded January–June 2022 under the old code, which combined solar cells, panels and LEDs, and July–December under the new code for panels. Its annual record for 2022 has only the new code, so it covers half the year; the pipeline rebuilds the year from the monthly records. This affects only comparisons with Pakistan's records, since the estimates use China's.
-
-### Item counts are unreliable
-
-UN Comtrade also records the number of items, but the pipeline doesn't use them. In some months Pakistan's counts imply panels worth US$1–8 each, against about US$60 normally: 96 million "panels" in September 2025, for example. Before 2022 the counts are dominated by LEDs, which shared the code and are counted in billions. Under the new codes, China's LED exports to Pakistan in 2024 were 1.4 billion items worth about US$3 million.
+Pakistan recorded January–June 2022 under the old code, which combined solar cells, panels and LEDs, and July–December under the new code for panels. Its annual record for 2022 includes only the new code, so for Pakistan's 2022 total the pipeline adds up the monthly records under both codes. The estimates use only China's records, so this matters only where Pakistan's own figures are used: in the check that China supplies almost all of Pakistan's solar panel imports ([Method](method.qmd#limitations)).
 
 ## Comparing China's and Pakistan's records {#records-compared}
 
-The same shipments should appear in both countries' records, so Pakistan's imports are a check on China's exports that doesn't rely on Chinese customs.
+The same shipments should appear in both countries' records. Pakistan's import records are kept by its own customs service, so they are an independent check on China's export records.
 
 ### Shipping lag
 
-Panels reach Pakistan some weeks after leaving China. The pipeline estimates the lag by correlating China's monthly exports with Pakistan's imports 0–3 months later. Both series grew strongly, so their monthly values are correlated at any lag; month-to-month changes remove that shared growth and give the stricter test.
+Panels travel mostly by sea from China's eastern ports, so they reach Pakistan some weeks after leaving China. The pipeline estimates the lag by correlating China's monthly exports with Pakistan's imports 0–3 months later. Both series grew strongly, so their monthly values are correlated at any lag; monthly changes remove that shared growth and give the stricter test.
 
 ```{ojs}
 //| echo: false
 html`<table class="table table-sm" style="width:auto">
-<thead><tr><th style="text-align:right">Lag (months)</th><th style="text-align:right">Months compared</th><th style="text-align:right">Correlation of values</th><th style="text-align:right">Correlation of changes</th></tr></thead>
+<thead><tr><th style="text-align:right">Lag (months)</th><th style="text-align:right">Months compared</th><th style="text-align:right">Correlation of values</th><th style="text-align:right">Correlation of monthly changes</th></tr></thead>
 <tbody>${lag.map(d => html`<tr><td style="text-align:right">${d.lag_months}</td><td style="text-align:right">${d.n_months}</td><td style="text-align:right">${d3.format(".2f")(d.correlation)}</td><td style="text-align:right">${d3.format(".2f")(d.correlation_of_changes)}</td></tr>`)}</tbody>
 </table>`
 ```
@@ -79,13 +75,13 @@ The pipeline compares the two each year ([reconciliation_annual.csv](data/proces
 ```{ojs}
 //| echo: false
 // Results follow the data, so they stay right as UN Comtrade revises recent months.
-// Years before the 2022 code change with missing months are described separately.
+// Years where Pakistan is above 1.5 times or below two-thirds of China's value are described separately.
 reconRows = recon.filter(d => d.pk_to_cn_value_ratio != null).sort((a, b) => a.year - b.year)
-reconPartial = reconRows.filter(d => d.year < 2022 && d.months_compared < 12)
-reconMain = reconRows.filter(d => !reconPartial.includes(d))
-gapText = (d, than) => d.pk_to_cn_value_ratio >= 1.5
+reconExtreme = reconRows.filter(d => d.pk_to_cn_value_ratio >= 1.5 || d.pk_to_cn_value_ratio <= 2 / 3)
+reconMain = reconRows.filter(d => !reconExtreme.includes(d))
+gapText = (d) => d.pk_to_cn_value_ratio >= 1
   ? `${d3.format(".1f")(d.pk_to_cn_value_ratio)} times China's value`
-  : `${d3.format(".0f")(Math.abs(d.pk_to_cn_value_ratio - 1) * 100)}% ${d.pk_to_cn_value_ratio >= 1 ? "more" : "less"}${than ? " than China" : ""}`
+  : `${d3.format(".0%")(d.pk_to_cn_value_ratio)} of China's value`
 // Runs of consecutive years in which Pakistan is above (or below) China
 reconRuns = reconMain.reduce((runs, d, i) => {
   const up = d.pk_to_cn_value_ratio >= 1
@@ -102,40 +98,42 @@ runText = (r, first) => {
   return `${size} ${r.up ? "more" : "less"}${first ? " than China" : ""} ${when}`
 }
 lastTurn = reconRuns.length > 1 ? reconRuns[reconRuns.length - 1].rows[0].year : null
-html`<p>Pakistan recorded ${new Intl.ListFormat("en-GB").format(reconRuns.map((r, i) => runText(r, i === 0)))}.${reconPartial.map(d => ` The ${d.year} comparison is less reliable: only ${d.months_compared} of the 12 months can be matched, and Pakistan recorded ${gapText(d, true)}.`).join("")} The two customs services may classify some shipments differently, some shipments clear customs more than a month after leaving China, and recent months are often revised. The data don't show which of these explain the gaps${lastTurn ? `, or why the gap changed direction in ${lastTurn}` : ""}. The estimates use only China's records, so the gaps don't affect them.</p>`
+html`<p>Pakistan recorded ${new Intl.ListFormat("en-GB").format(reconRuns.map((r, i) => runText(r, i === 0)))}.${reconExtreme.map(d => ` In ${d.year} Pakistan recorded ${gapText(d)}.`).join("")} There may be various reasons for the mismatch: the two customs services may classify some shipments differently, some shipments clear customs more than a month after leaving China, and recent months are often revised. The data don't show which of these explain the gaps${lastTurn ? `, or why the gap changed direction in ${lastTurn}` : ""}. The estimates use only China's records, so the gaps don't affect them.</p>`
 ```
 
 ### Falls in shipments in late 2024 and late 2025
 
 The check for months far below the previous year, which can mean incomplete reporting, flags two falls. Both appear in each country's records, a month apart:
 
-- China's exports fell to about US$30 million a month in September–October 2024, from about US$120 million either side, and Pakistan's imports to about US$45 million in October–November 2024.
-- Pakistan's imports fell from November 2025, and China's exports (from its monthly customs figures, published by Ember) in October–December 2025.
+- China's exports fell to about US$30 million a month in September–October 2024, from about US$120 million either side, and Pakistan's imports fell to about US$45 million in October–November 2024, from US$130–150 million either side.
+- Pakistan's imports fell from November 2025, and China's exports (from its monthly customs figures, published by Ember) fell in October–December 2025.
 
 Two customs systems record the same falls, so they are real slowdowns, not missing records.
 
 ## Checks on the estimates
 
-The pipeline stops with an error if a year's calibrated specific power falls outside 15–25 W/kg, the plausible range for crystalline silicon panels ([Method](method.qmd#calibration)). It gives a warning if:
+The pipeline stops with an error if a year's calibrated specific power falls outside 15–25 W/kg, a deliberately wide range around the 18–21.5 W/kg of current panel datasheets ([Method](method.qmd#calibration)). It gives a warning if:
 
 - China supplies less than 98% of the value of Pakistan's recorded panel imports in any year
 - Pakistan's recorded exports and re-exports of panels exceed 2% of its imports from China
 - converting value instead of weight changes a year's estimate by more than 15%
-- a published shipment estimate falls outside the project's range
-- an installed-capacity estimate is above the top of the range for panels shipped since 2022, which would mean many panels came from before 2022 or from other countries, or that the shipment estimates are too low
-- for a year split from China's annual total, splitting it by China's own monthly figures (from Ember) instead of Pakistan's imports changes shipments to June 2025 by more than 5%, or China's reported months add up to more than its annual total.
+- one of the published estimates of panels shipped from China to Pakistan (listed below) falls outside this project's ±10% range for the same period
+- an installed-capacity estimate is above the top of the range for panels shipped since 2022, which would mean many panels came from before 2022 or from other countries, or that the shipment estimates are too low.
+
+When UN Comtrade has only China's annual total for a year, the pipeline splits it into months in proportion to Pakistan's monthly imports ([Method](method.qmd#calibration)). Two further warnings cover this, if:
+
+- splitting by China's own monthly customs figures (published by Ember) instead would change total shipments from January 2022 to June 2025 by more than 5%
+- UN Comtrade has some of China's monthly records for that year, and they already add up to more than its annual total.
 
 ```{ojs}
 //| echo: false
 pubInside = published.filter(d => d.within_range === "True").length
-html`<p>There are four published estimates of panels shipped from China to Pakistan: <a href="https://renewablesfirst.org/resources/in-the-news/chinese-solar-panel-imports-to-pakistan-are-soaring-this-year">Renewables First's</a> 16.6 GW and <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's</a> 17.0 GW for 2024, and <a href="https://www.brecorder.com/news/40418229">Renewables First's</a> 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). In the latest run, ${pubInside === published.length ? "all four fall" : `${pubInside} of the ${published.length} fall`} within the project's ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). They are based on the same Chinese customs data, so the agreement shows the data have been processed consistently, not that the totals are independently confirmed.</p>`
+html`<p>There are four published estimates of panels shipped from China to Pakistan: <a href="https://renewablesfirst.org/resources/in-the-news/chinese-solar-panel-imports-to-pakistan-are-soaring-this-year">Renewables First's</a> 16.6 GW and <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's</a> 17.0 GW for 2024, and <a href="https://www.brecorder.com/news/40418229">Renewables First's</a> 4.9 GW and 16.0 GW for Pakistan's 2022–23 and 2023–24 financial years (July to June). In the latest run, ${pubInside === published.length ? "all four fall" : `${pubInside} of the ${published.length} fall`} within this project's estimated ranges (<a href="data/processed/comparison_published.csv">comparison_published.csv</a>). However, these published estimates are also based on China's customs records, so the agreement shows the data have been processed consistently, not that the totals are independently confirmed.</p>`
 ```
 
 ## Latest validation report
 
-Counts by check from the most recent run, followed by every finding. Most warnings are the source-data problems described above: `derived_weights` is Pakistan's calculated weights, `unit_value_outliers` the implausible item counts, `hs_versions` the 2022 code change, and `recent_months_low` the falls in shipments; `monthly_vs_annual` flags months that don't add up to the annual total. Information notes record known gaps that need no action, such as product codes with only annual records and any year split from China's annual total.
-
-Findings are labelled like `PAK->CHN M 854143`: Pakistan's (`PAK`) records of trade with China (`CHN`), imports (`M`; `X` is exports), product code 854143 (solar panels). `W00` is the world, and periods are written year then month, so `202409` is September 2024.
+Alongside the checks on the estimates, the pipeline checks the downloaded data each month for problems that could distort the results: duplicate or missing records, months that don't add up to the annual total, values far out of line with the rest of a series, and weights that look calculated rather than measured. Most of the current warnings are the problems described above: `derived_weights` relates to Pakistan's estimated weights, `hs_versions` to the 2022 code change, and `recent_months_low` to the falls in shipments. `unit_value_outliers` flags implausible item counts in Pakistan's records, although the project doesn't use these counts, and `monthly_vs_annual` flags months that don't add up to the annual total. Information notes record known gaps that need no action, such as product codes with only annual records.
 
 ```{ojs}
 //| echo: false
@@ -149,8 +147,16 @@ ${issues.filter(d => d.severity === "warning").length} warnings, ${issues.filter
 
 ```{ojs}
 //| echo: false
-Inputs.table(summary, {header: {check: "Check", severity: "Severity", n: "Count"}, layout: "auto", rows: 20})
+html`<table class="table table-sm" style="width:auto">
+<thead><tr><th>Check</th><th>Severity</th><th style="text-align:right">Count</th></tr></thead>
+<tbody>${summary.map(d => html`<tr><td>${d.check}</td><td>${d.severity}</td><td style="text-align:right">${d.n}</td></tr>`)}</tbody>
+</table>`
 ```
+
+Click below to see the full list of validation findings from the latest run. Findings are labelled like `PAK->CHN M 854143`: Pakistan's (`PAK`) records of trade with China (`CHN`), imports (`M`; `X` is exports), product code 854143 (solar panels). `W00` is the world, and periods are written year then month, so `202409` is September 2024.
+
+<details class="table-view">
+<summary>Show all findings</summary>
 
 ```{ojs}
 //| echo: false
@@ -166,3 +172,5 @@ html`<div class="findings-list"><table class="table table-sm">
   .map(d => html`<tr><td>${d.severity}</td><td>${d.check}</td><td>${d.message}</td></tr>`)}</tbody>
 </table></div>`
 ```
+
+</details>
