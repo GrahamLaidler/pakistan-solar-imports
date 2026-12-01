@@ -26,3 +26,7 @@ Thumbs.db
 
 # R
 .Rhistory
+.RData
+.Rproj.user/
+.httr-oauth
+.Renviron
