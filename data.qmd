@@ -2,68 +2,207 @@
 title: "Data"
 ---
 
-All files are CSV (UTF-8) and are rebuilt each month by the [pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports). Values are in US dollars, weights in kilograms, and capacity in gigawatts (GW).
+All files are CSV (UTF-8, comma-separated, one header row) and are rebuilt each month by the [pipeline](https://github.com/GrahamLaidler/pakistan-solar-imports). Every figure comes from UN Comtrade unless a column says otherwise.
+
+## Conventions used in every file
+
+- **Units.** Values are in US dollars at the prices of the day (not adjusted for inflation), weights in kilograms and capacity in gigawatts (GW).
+- **Periods.** `year` is the calendar year unless the file says otherwise. `period` is `YYYY` for a year or `YYYYMM` for a month, so `202409` is September 2024; `month` is 1–12.
+- **Countries.** `CHN` is China, `PAK` is Pakistan and `W00` is the world (all partners together).
+- **Product codes.** Solar panels have their own code, 854143, from 2022. Before then they share 854140 with solar cells and LEDs (see [Method](method.html#data)), so pre-2022 figures cover all three. Pakistan kept using 854140 from January to June 2022.
+- **Ranges.** Columns ending `_low`, `_central` and `_high` are the central estimate and a ±10% range around it, from the uncertainty in watts per kilogram. The range is a rough guide, not a confidence interval.
+- **Ratios and shares** are fractions: 0.25 means 25%.
+- **Flags** are `True` or `False`.
+- **Blank cells** mean no figure exists, not zero. Each file below says where blanks occur.
+- **Estimates start in 2022**, the first year with a code for panels alone.
 
 ## Downloads
 
-| File | Contents |
-|---|---|
-| [capacity_annual.csv](data/processed/capacity_annual.csv) | Estimated GW shipped from China to Pakistan by year, with range, value-based cross-check and implied price per watt |
-| [capacity_monthly.csv](data/processed/capacity_monthly.csv) | Monthly estimates, with both countries' recorded values |
-| [reconciliation_annual.csv](data/processed/reconciliation_annual.csv) | China's exports and Pakistan's imports compared by year, like for like (one-month shipping lag, same product code), with excess or shortfall beyond freight costs |
-| [calibration_specific_power.csv](data/processed/calibration_specific_power.csv) | Watts per kilogram and price per watt calibrated on China's world exports |
-| [comparison_published.csv](data/processed/comparison_published.csv) | Our estimates compared with published shipment figures (also based on trade data) |
-| [comparison_installed.csv](data/processed/comparison_installed.csv) | Cumulative shipments since 2022 compared with installed-capacity estimates from satellite images, a survey and the net-metering register, with the gap as a range |
-| [shipments_monthly_filled.csv](data/processed/shipments_monthly_filled.csv) | Monthly GW shipped. Where UN Comtrade lacks some of China's monthly records, the annual total is split across those months (columns `source` and `split`: `imports`, used for the estimates, or `china_monthly`, a check; see Method) |
-| [ember_pakistan_panels_monthly.csv](data/reference/ember_pakistan_panels_monthly.csv) | China's monthly panel exports to Pakistan from Chinese customs, with Ember's capacity estimate, from [Ember](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0). Used to check the monthly split and to show panels shipped before 2022 |
-| [reexports_annual.csv](data/processed/reexports_annual.csv) | Pakistan's recorded exports and re-exports of solar panels to all countries, compared with China's exports to Pakistan (blank = nothing reported) |
-| [china_share_of_imports.csv](data/processed/china_share_of_imports.csv) | China's share of Pakistan's recorded solar panel imports by value, each year from 2022 |
-| [shipping_lag.csv](data/processed/shipping_lag.csv) | Correlation between monthly exports and imports at lags of 0–3 months, on values and on month-to-month changes |
-| [solar_trade_long.csv](data/processed/solar_trade_long.csv) | The tidy UN Comtrade extract underlying everything: one row per period, reporter, partner, flow and product code |
+| File | One row per | Contents |
+|---|---|---|
+| [capacity_annual.csv](data/processed/capacity_annual.csv) | Year, 2022–2025 | GW shipped from China to Pakistan, with range, running totals, value-based cross-check and implied price per watt |
+| [capacity_monthly.csv](data/processed/capacity_monthly.csv) | Month, January 2022 – December 2024 | Monthly GW for months where UN Comtrade has China's monthly record, with each country's recorded value |
+| [shipments_monthly_<wbr>filled.csv](data/processed/shipments_monthly_filled.csv) | Month and split method, January 2022 – December 2025 | Monthly GW including 2025, which UN Comtrade has only as an annual total for China. **Each month appears twice**; see below before summing |
+| [reconciliation_<wbr>annual.csv](data/processed/reconciliation_annual.csv) | Year, 2017–2025 | China's exports and Pakistan's imports compared, by calendar year and like for like (one-month shipping lag, same product code) |
+| [calibration_<wbr>specific_power.csv](data/processed/calibration_specific_power.csv) | Year, 2021–2025 | Watts per kilogram and price per watt, calibrated on China's exports to the world |
+| [comparison_<wbr>published.csv](data/processed/comparison_published.csv) | Published figure | Our estimates against other published shipment figures (also based on trade data) |
+| [comparison_<wbr>installed.csv](data/processed/comparison_installed.csv) | Installed-capacity estimate | Shipments since January 2022 against installed-capacity estimates from satellite images, a survey and the net-metering register, with the gap as a range |
+| [ember_pakistan_<wbr>panels_monthly.csv](data/reference/ember_pakistan_panels_monthly.csv) | Month, January 2017 – October 2026 | China's monthly panel exports to Pakistan from Chinese customs, with Ember's capacity estimate, from [Ember](https://ember-energy.org/data/china-solar-exports-data) (CC-BY-4.0). Used to check the monthly split and for panels shipped before 2022 |
+| [reexports_annual.csv](data/processed/reexports_annual.csv) | Year, 2022–2025 | Pakistan's recorded exports and re-exports of solar panels, compared with China's exports to Pakistan |
+| [china_share_<wbr>of_imports.csv](data/processed/china_share_of_imports.csv) | Year, 2022–2025 | China's share of Pakistan's recorded solar panel imports by value |
+| [shipping_lag.csv](data/processed/shipping_lag.csv) | Lag, 0–3 months | How closely China's monthly exports match Pakistan's imports 0–3 months later |
+| [solar_trade_long.csv](data/processed/solar_trade_long.csv) | Record: frequency, period, reporter, partner, flow and product code | The UN Comtrade extract behind every other file. Rows overlap; see below before summing |
 
-## Main columns
+: {tbl-colwidths="[34,22,44]"}
+
+## Columns, file by file
 
 **capacity_annual.csv**
 
+Weight-based estimates for each calendar year. The years add up to the cumulative columns.
+
 | Column | Meaning |
 |---|---|
-| `gw_central`, `gw_low`, `gw_high` | Estimated GW shipped, with ±10% range |
-| `w_per_kg` | Calibrated watts per kilogram for that year |
-| `gw_value_crosscheck` | Value ÷ China's average price per watt (a check on value per kilogram, not an independent estimate; see Method) |
-| `cumulative_gw_*` | Running totals from 2022 |
-| `cn_usd_per_w`, `pk_usd_per_w` | Price per watt implied by each country's recorded value |
+| `year` | Calendar year |
+| `net_weight_kg` | China's recorded export weight of solar panels (854143) to Pakistan, kg |
+| `w_per_kg` | Watts per kilogram calibrated for that year (from calibration_specific_power.csv) |
+| `gw_low`, `gw_central`, `gw_high` | GW shipped: `net_weight_kg` × `w_per_kg`, with the ±10% range |
+| `gw_value_crosscheck` | GW from value instead: China's export value to Pakistan ÷ its average price per watt for exports to the world. A check on value per kilogram, not an independent estimate (see [Method](method.html#vs-ember)) |
+| `cumulative_gw_low`, `cumulative_gw_central`, `cumulative_gw_high` | Running totals from January 2022 to the end of that year |
+| `cn_usd_per_w` | China's recorded export value (FOB) ÷ `gw_central`, US\$ per watt |
+| `pk_usd_per_w` | Pakistan's recorded imports from China (CIF) in the same calendar year ÷ `gw_central`, US\$ per watt. Not shifted for the shipping lag |
+| `method_note` | How the year was estimated, ending in either "sum of 12 monthly records" or "annual record" (2025, for which UN Comtrade has no monthly records from China) |
+
+**capacity_monthly.csv**
+
+Only months for which UN Comtrade has China's own monthly record; at present that ends in December 2024. For 2025, use shipments_monthly_filled.csv. Each year's months add up to that year in capacity_annual.csv.
+
+| Column | Meaning |
+|---|---|
+| `period`, `year`, `month` | The month, as `YYYYMM` (`period`) and as separate `year` and `month` (1–12) |
+| `value_usd` | China's recorded export value to Pakistan (FOB) |
+| `value_usd_pk` | Pakistan's recorded imports from China (CIF) in the **same** calendar month. Panels usually arrive a month later, so the two don't match month by month; reconciliation_annual.csv compares them like for like |
+| `net_weight_kg` | China's recorded export weight to Pakistan, kg |
+| `w_per_kg` | That year's calibrated watts per kilogram |
+| `gw_low`, `gw_central`, `gw_high` | GW shipped, with the ±10% range |
+| `combined_code` | `True` if the month is recorded under the old combined code 854140. China used 854143 throughout, so `False` in every row |
+
+**shipments_monthly_filled.csv**
+
+Monthly GW shipped from January 2022, including months that UN Comtrade has only within China's annual total (at present, all of 2025). Those months are filled by splitting the annual total in two ways, and the file holds both, so **every month appears twice**. Filter on `split` = `imports` before summing: that version is the one used on this site, and its months add up to capacity_annual.csv. For 2022–2024 the two versions are identical.
+
+| Column | Meaning |
+|---|---|
+| `period`, `year`, `month` | The month, as `YYYYMM` (`period`) and as separate `year` and `month` (1–12) |
+| `gw_central`, `gw_low`, `gw_high` | GW shipped, with the ±10% range |
+| `source` | Where the month's figure comes from: "China monthly record"; "China annual total split by Pakistan's monthly imports (1-month lag)"; or "China annual total split by China's monthly export weights (Chinese customs, via Ember)". If a year has some monthly records, the text begins "Rest of China annual total after N monthly records". If the preferred figures are missing, the split falls back to Pakistan's imports in the same month ("no lag") or to equal shares ("split evenly across months") |
+| `remainder_negative` | `True` if China's monthly records for a year already exceed its annual total, so the missing months are set to zero. `False` in every row at present |
+| `split` | `imports`: missing months split in proportion to Pakistan's import values one month later (used for the estimates). `china_monthly`: split in proportion to China's own monthly export weights from Chinese customs, via Ember (a check only) |
 
 **reconciliation_annual.csv**
 
+Values only; weights are compared on the [Data quality](data-quality.html#pakistan-weights) page. Figures to 2021, and Pakistan's figures for January to June 2022, include solar cells and LEDs.
+
 | Column | Meaning |
 |---|---|
-| `value_usd_cn`, `value_usd_pk` | China's recorded exports (FOB) and Pakistan's recorded imports (CIF), calendar year |
-| `calendar_year_ratio` | Pakistan ÷ China for the calendar-year totals, for reference |
-| `cn_value_compared`, `pk_value_compared`, `months_compared`, `comparison_basis` | The like-for-like comparison: China's exports in each month against Pakistan's imports one month later, same product code |
-| `pk_to_cn_value_ratio` | Pakistan ÷ China, like for like; 1.00–1.10 is the range expected from freight and insurance |
-| `excess_value_usd`, `shortfall_value_usd` | Like-for-like gap beyond that range |
-| `source_cn`, `source_pk` | Whether the annual figure is the sum of 12 monthly records or the annual record |
-| `note` | Estimated figures and use of the old combined product code |
+| `year` | Calendar year of China's exports |
+| `value_usd_cn`, `value_usd_pk` | China's recorded exports to Pakistan (FOB) and Pakistan's recorded imports from China (CIF) in the calendar year |
+| `calendar_year_ratio` | `value_usd_pk` ÷ `value_usd_cn`, for reference |
+| `cn_value_compared`, `pk_value_compared` | The like-for-like comparison: China's exports in each month, and Pakistan's imports one month later under the same product code. Months without a match on both sides are left out |
+| `months_compared` | Number of months in that comparison (11 in 2017 and 7 in 2022, when Pakistan used the old code for part of the year) |
+| `comparison_basis` | How the comparison was made, in words. For 2025 it is China's annual record against Pakistan's imports from February 2025 to January 2026 |
+| `pk_to_cn_value_ratio` | `pk_value_compared` ÷ `cn_value_compared`. Freight and insurance would put it between 1.00 and 1.10 |
+| `value_gap_status` | "Pakistan below China" (ratio under 1.00), "within freight margin" (1.00–1.10), "Pakistan above China + freight" (over 1.10) or "not comparable" |
+| `excess_value_usd` | How far Pakistan's compared value exceeds China's plus 10% for freight, US\$; 0 otherwise |
+| `shortfall_value_usd` | How far Pakistan's compared value falls below China's, US\$; 0 otherwise |
+| `net_weight_kg_cn` | China's recorded export weight to Pakistan, kg. Blank for 2017, when China's monthly records have no weights |
+| `source_cn`, `source_pk` | "sum of 12 monthly records" or "annual record" |
+| `codes_cn`, `codes_pk` | Product code(s) in the calendar-year figure; "854140+854143" means both |
+| `note` | Caveats, separated by semicolons: "only part of the year comparable", "China figure estimated by Comtrade (not reported)", "includes old combined PV+LED code", or "none" |
+
+**calibration_specific_power.csv**
+
+The 2021 row uses the old combined code, so its weight includes solar cells and LEDs, and UN Comtrade estimated it. Its 14 W/kg is shown for comparison and isn't used.
+
+| Column | Meaning |
+|---|---|
+| `year` | Calendar year |
+| `china_module_exports_gw` | China's total solar panel exports to all countries, GW, from InfoLink (see Sources) |
+| `net_weight_kg` | China's recorded export weight to the world, kg |
+| `value_usd` | China's recorded export value to the world (FOB) |
+| `w_per_kg` | Watts per kilogram: `china_module_exports_gw` × 10⁹ ÷ `net_weight_kg` |
+| `usd_per_w` | Average price, US\$ per watt: `value_usd` ÷ (`china_module_exports_gw` × 10⁹) |
+
+**comparison_published.csv**
+
+| Column | Meaning |
+|---|---|
+| `period_type` | `calendar_year`, or `fiscal_year` for Pakistan's July–June fiscal year |
+| `period` | The year. Fiscal years are labelled by the year they end, so 2024 is July 2023 to June 2024 |
+| `published_gw`, `source`, `url` | The published figure and where it appeared |
+| `gw_low`, `gw_central`, `gw_high` | Our estimate for the same period. Fiscal years are summed from capacity_monthly.csv |
+| `within_range` | `True` if `published_gw` lies between `gw_low` and `gw_high` |
 
 **comparison_installed.csv**
 
+Shipments since January 2022 only, because earlier panels can't be separated from LEDs in UN Comtrade; they are a lower bound on all panels ever shipped.
+
 | Column | Meaning |
 |---|---|
-| `gw_low`, `gw_central`, `gw_high` | The published installed-capacity estimate (low and high only where published) |
-| `shipped_since_2022_gw_*` | GW shipped since January 2022. Months missing from China's records are split from its annual total by Pakistan's imports a month later |
-| `shipped_gw_*_china_monthly_split`, `split_check_difference` | The same total split by China's own monthly customs figures (Ember), and the relative difference: a check only |
-| `shipped_before_2022_gw_ember` | Panels shipped from China to Pakistan in 2017–2021, from Ember's data (context only) |
-| `gap_gw_low`, `gap_gw_central`, `gap_gw_high` | Shipments minus installed capacity, as a range |
+| `source`, `method`, `scope`, `url` | Who made the installed-capacity estimate, how, what it covers and where it was published |
+| `uses_trade_data` | `yes` if the estimate is itself based on trade data (Ember's figure, which is cumulative shipments rather than an installed-capacity estimate), `no` otherwise |
+| `as_of` | Date of the estimate, `YYYY-MM` |
+| `gw_low`, `gw_central`, `gw_high` | The published estimate. Low and high are blank where no range is published |
+| `shipped_since_2022_gw_low`, `_central`, `_high` | Our GW shipped from January 2022 to the end of the `as_of` month, using the `imports` split |
+| `shipped_gw_low_imports_split`, `_central_`, `_high_` | The same figures under their split name |
+| `months_allocated_from_annual` | How many of those months were split from China's annual total |
+| `shipped_gw_low_china_monthly_split`, `_central_`, `_high_` | The same total, with the missing months split by China's own monthly customs figures (Ember): a check only |
+| `split_check_difference` | China-monthly split ÷ imports split − 1; −0.009 means 0.9% lower |
+| `shipped_before_2022_gw_ember` | Panels shipped from China to Pakistan in 2017–2021, from Ember's data, GW (context only; the same in every row) |
+| `gap_gw_central` | `shipped_since_2022_gw_central` − `gw_central`. Positive means more panels shipped since 2022 than the estimate says are installed |
+| `gap_gw_low`, `gap_gw_high` | The narrowest and widest gap: lowest shipments minus highest installed figure, and highest shipments minus lowest installed figure. Where no range is published, the central installed figure is used |
+| `installed_share_of_shipments` | `gw_central` ÷ `shipped_since_2022_gw_central` |
+
+**ember_pakistan_panels_monthly.csv**
+
+From Chinese customs as published by Ember, not from UN Comtrade, so totals can differ slightly from UN Comtrade's.
+
+| Column | Meaning |
+|---|---|
+| `period`, `year`, `month` | The month, as `YYYYMM` (`period`) and as separate `year` and `month` (1–12) |
+| `commodity_code` | China's 8-digit customs code: 85414020 (solar cells, including those made up into panels, without LEDs) to December 2021, and 85414300 (solar panels) from January 2022 |
+| `value_usd` | China's recorded export value to Pakistan |
+| `weight_kg` | China's recorded export weight to Pakistan, kg |
+| `ember_gw` | Ember's capacity estimate, GW, converted from value using Ember's average monthly price per watt |
+| `source`, `url` | Citation, download date and file address |
+
+**reexports_annual.csv**
+
+| Column | Meaning |
+|---|---|
+| `year` | Calendar year |
+| `china_exports_to_pakistan_usd` | China's recorded exports to Pakistan (FOB) |
+| `pakistan_exports_to_world_usd` | Pakistan's recorded exports of solar panels to all countries |
+| `pakistan_reexports_to_world_usd` | Pakistan's recorded re-exports (goods sent on without processing) to all countries. Blank where Pakistan reported none (2022–2024) |
+| `reexport_share_of_imports` | Exports plus re-exports ÷ China's exports to Pakistan |
+
+**china_share_of_imports.csv**
+
+| Column | Meaning |
+|---|---|
+| `year` | Calendar year |
+| `imports_from_world_usd`, `imports_from_china_usd` | Pakistan's recorded solar panel imports from all countries and from China (CIF) |
+| `china_share` | `imports_from_china_usd` ÷ `imports_from_world_usd` |
+
+**shipping_lag.csv**
+
+Monthly values (US\$) from July 2022, when both sides use the panel code, to the last month China reports.
+
+| Column | Meaning |
+|---|---|
+| `lag_months` | k: China's exports in each month are paired with Pakistan's imports k months later |
+| `n_months` | Number of month pairs |
+| `correlation` | Correlation between the paired monthly values |
+| `correlation_of_changes` | The same on month-to-month changes, which removes the shared trend and so tests the timing more strictly |
 
 **solar_trade_long.csv**
 
+Annual records for 2017–2025 and monthly records from January 2017 (China to December 2024, Pakistan to January 2026), for China's exports to Pakistan and the world and Pakistan's imports from China and the world, under every code in the 8541.4 group. Rows overlap, so filter on `freq`, `partner` and `hs_code` before summing: annual records repeat the monthly ones, world rows include China or Pakistan, and 854140 covers what the later codes split out.
+
 | Column | Meaning |
 |---|---|
-| `freq` | A (annual) or M (monthly) |
-| `reporter`, `partner`, `flow` | Reporting country, partner (W00 = world), X (export) or M (import) |
-| `hs_code`, `product_group` | Product code and plain-language group |
-| `net_weight_estimated`, `qty_estimated` | Whether Comtrade estimated the weight or quantity rather than the country reporting it |
-| `is_reported` | Whether the country reported the figure (false = Comtrade estimate) |
+| `freq` | `A` (annual) or `M` (monthly) |
+| `period`, `year`, `month` | The year (`YYYY`) or month (`YYYYMM`) the record covers, with `year` and `month` separately. `month` is blank on annual rows |
+| `reporter`, `partner` | The country whose records these are, and its trading partner (`W00` = world) |
+| `flow` | `X` (exports) or `M` (imports) |
+| `hs_code`, `product_group` | 854140 `pv_and_led_combined`, 854141 `led`, 854142 `pv_cells`, 854143 `pv_modules` (solar panels), 854149 `other` |
+| `hs_version` | Edition of the product classification the country used: `H4` (2012), `H5` (2017) or `H6` (2022) |
+| `value_usd` | Recorded value, US\$ |
+| `value_basis` | `FOB` (free on board) for exports, `CIF` (including cost, insurance and freight) for imports (see [Data quality](data-quality.html#annual-values)) |
+| `net_weight_kg` | Recorded net weight, kg. Blank where none is given, which is most of Pakistan's rows and China's monthly rows for 2017. Pakistan's weights, where present, are calculated from value and are not measurements (see [Data quality](data-quality.html#pakistan-weights)) |
+| `net_weight_estimated`, `qty_estimated` | `True` if UN Comtrade estimated the weight or quantity rather than taking it from the country |
+| `qty`, `qty_unit` | Quantity and unit: `u` is number of items; `N/A` with 0 means no quantity was given |
+| `is_reported` | UN Comtrade's flag for whether the record is as the country reported it. `False` on every world (`W00`) row and on China's 2017 annual record for Pakistan; `True` on all other China–Pakistan rows |
 
 ## Sources and licence
 
