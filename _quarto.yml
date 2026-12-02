@@ -11,6 +11,7 @@ project:
     - data/processed/*.csv
     - data/processed/*.json
     - data/reference/*.csv
+    - js/*.js
 
 website:
   title: "Pakistan solar imports"
@@ -40,9 +41,10 @@ website:
 format:
   html:
     theme:
-      light: cosmo
-      dark: darkly
+      light: [cosmo, theme-fonts.scss]
+      dark: [darkly, theme-fonts.scss]
     css: styles.css
+    include-in-header: _fonts.html
     toc: true
     title-block-banner: true
     toc-depth: 2

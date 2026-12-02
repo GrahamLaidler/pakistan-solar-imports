@@ -1,0 +1,4 @@
+/*-- scss:defaults --*/
+// The site sets its own fonts (Inter and Source Serif 4, loaded in _fonts.html), so stop the
+// Bootstrap themes from requesting theirs (Source Sans Pro for cosmo, Lato for darkly).
+$web-font-path: false;
