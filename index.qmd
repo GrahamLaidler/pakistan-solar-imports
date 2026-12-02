@@ -1,6 +1,6 @@
 ---
 title: "How much solar has Pakistan imported from China?"
-subtitle: "A new estimate of solar panel shipments from China's customs records"
+subtitle: "An estimate of imported solar capacity from China's customs records"
 ---
 
 {{< include _setup.qmd >}}
