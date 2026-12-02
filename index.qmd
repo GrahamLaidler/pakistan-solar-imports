@@ -44,7 +44,8 @@ ${Plot.plot({
   marks: [
     Plot.rectY(annualBars, {x1: "start", x2: "end", y1: 0, y2: "avg", insetLeft: 1, insetRight: 1, className: "annual-fill"}),
     Plot.text(annualBars, {x: d => new Date((d.start.getTime() + d.end.getTime()) / 2), frameAnchor: "top",
-      text: d => `${d.year}: ${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
+      // Drop the year when each year is too narrow for "2024: 17.3 GW"; the label still sits over its year's bar
+      text: d => (chartWidth - 68) / annualBars.length >= 100 ? `${d.year}: ${fmt1(d.gw_central)} GW` : `${fmt1(d.gw_central)} GW`, dy: 2, fontSize: 11, className: "ink-text"}),
     Plot.areaY(shipFilled, {x: "date", y1: "gw_low", y2: "gw_high", curve: "monotone-x", className: "s1-band"}),
     Plot.lineY(lineSegs.filter(d => !d.dashed), {x: "date", y: "gw_central", z: "run", strokeWidth: 2, curve: "monotone-x", className: "s1-stroke"}),
     Plot.lineY(lineSegs.filter(d => d.dashed), {x: "date", y: "gw_central", z: "run", strokeWidth: 2, strokeDasharray: "5,4", curve: "monotone-x", className: "s1-stroke"}),
