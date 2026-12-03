@@ -5,19 +5,21 @@ subtitle: "An estimate of imported solar capacity from China's customs records"
 
 {{< include _setup.qmd >}}
 
-In just a few years, Pakistan has become one of the world's largest buyers of solar panels: in 2025 it imported more from China than any country except the Netherlands, a hub for re-exports to the rest of Europe. Most of the panels sit on rooftops and farms, installed by households, businesses and farmers, often without a grid connection, so official statistics see only a fraction of them: the net-metering register recorded 6.8 GW in September 2025. The most direct evidence of how much solar has arrived is trade data, with almost all of Pakistan's panels coming from China: about 99% or more of the value of its recorded imports each year since 2022 ([Method](method.qmd#limitations)).
+In just a few years, Pakistan has become one of the world's largest buyers of solar panels: in 2025 it imported more from China than any country except the Netherlands, a hub for re-exports to the rest of Europe. However, many of the panels are installed on private rooftops and farms without a grid connection, so official statistics don't capture them: the net-metering register recorded only 6.1 GW in June 2025. Instead, perhaps trade data holds the most direct evidence of how much solar has arrived, with almost all of Pakistan's panels coming from China: about 99% or more of the value of its recorded imports each year since 2022 came from China ([Method](method.qmd#limitations)).
 
-This project estimates those shipments from [UN Comtrade](https://comtradeplus.un.org/), the UN's database of countries' customs records, and compares them with satellite and survey estimates of what has been installed. Customs records give the value and weight of panels, not their generating capacity. Existing estimates, such as [Ember's](https://ember-energy.org/data/china-solar-exports-data), convert value using average prices per watt; this project converts weight instead.
+This project estimates those shipments from [UN Comtrade](https://comtradeplus.un.org/), the UN's database of countries' customs records, and compares them with satellite and survey estimates of what has been installed. Customs records give the value and weight of panels, not their generating capacity. Existing estimates based on trade data, such as [Ember's](https://ember-energy.org/data/china-solar-exports-data), convert value using average prices per watt; this project converts weight instead using average watts per kilogram, which avoids price volatility and may provide a more reliable conversion.
 
 UN Comtrade data is freely available through a public API, so the estimates are rebuilt automatically each month, and the same method could be applied to any country that imports most of its panels from China.
 
 ```{ojs}
 //| echo: false
 html`<div class="tiles">
-  <div class="tile"><div class="value">${fmt0(ship.shipped_since_2022_gw_central)} GW</div>
+  <div class="tile"><div class="value">${fmt0(ship.shipped_since_2022_gw_central)}<span class="unit">GW</span></div>
     <div class="label">of solar panels estimated to have been shipped from China to Pakistan, January 2022 to June 2025 (range ${fmt0(ship.shipped_since_2022_gw_low)}–${fmt0(ship.shipped_since_2022_gw_high)} GW)</div></div>
-  <div class="tile"><div class="value">${fmt0(pr.gap_gw_central)}–${fmt0(tz.gap_gw_central)} GW</div>
-    <div class="label">more shipped since 2022 than satellite and survey estimates find installed by June 2025: ${fmt0(pr.gap_gw_central)} GW compared with the survey, ${fmt0(tz.gap_gw_central)} GW with the satellite estimate (full range ${fmt0(Math.min(pr.gap_gw_low, tz.gap_gw_low))}–${fmt0(Math.max(pr.gap_gw_high, tz.gap_gw_high))} GW)</div></div>
+  <div class="tile"><div class="value">${fmt0(Math.min(tz.gw_central, pr.gw_central))}–${fmt0(Math.max(tz.gw_central, pr.gw_central))}<span class="unit">GW</span></div>
+    <div class="label">installed by June 2025, according to satellite and survey estimates (<a href="#comparison">TransitionZero and PRIED</a>)</div></div>
+  <div class="tile"><div class="value">${fmt0(nm.shipped_since_2022_gw_central / nm.gw_central)}×</div>
+    <div class="label">as much capacity shipped from China since 2022 as on the net-metering register by ${d3.utcFormat("%B %Y")(new Date(nm.as_of + "-01"))}: ${fmt0(nm.shipped_since_2022_gw_central)} GW shipped, against ${fmt1(nm.gw_central)} GW registered</div></div>
 </div>`
 ```
 
@@ -54,7 +56,7 @@ ${Plot.plot({
       title: d => `${d3.utcFormat("%b %Y")(d.date)}: ${fmt1(d.gw_central)} GW (range ${fmt1(d.gw_low)}–${fmt1(d.gw_high)})${d.allocated ? "\nSplit from China's annual total by Pakistan's imports" : ""}`}))
   ]
 })}</div>
-<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the <a href="data.html#downloads">data</a>. ${splitYears.length ? `UN Comtrade has ${splitPhrase}, so the dashed line is ${splitYears.every(d => d.n === 12) ? "the annual total spread across months" : "the rest of the annual total spread across the other months"} in proportion to Pakistan's monthly import values a month later, not China's own monthly records. ` : ""}The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, suggesting that this reflects a real decrease in shipments rather than missing records.</p>`
+<p class="chart-note">Estimated from the weight of panels China reports exporting to Pakistan. The monthly line is drawn as a smooth curve through each month's value; the values themselves are not smoothed or averaged. The grey bars show each year's total divided by 12, so they can share an axis with the monthly line; the labels along the top give the annual totals, and the full annual ranges are in the <a href="data.html#downloads">data</a>. ${splitYears.length ? `UN Comtrade has ${splitPhrase}, so the dashed line is ${splitYears.every(d => d.n === 12) ? "the annual total spread across months" : "the rest of the annual total spread across the other months"} in proportion to Pakistan's monthly import values a month later. ` : ""}The sharp fall in late 2025, like the dip in September–October 2024, appears in both China's export records and Pakistan's import records a month later, suggesting that this reflects a real decrease in shipments rather than missing records.</p>`
 ```
 
 How the estimates are made:
@@ -71,7 +73,7 @@ Several organisations have estimated how much solar Pakistan has, in different w
 - **Satellite images.** [TransitionZero](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) counted panels on high-resolution images of sample areas and scaled the count up to the whole country.
 - **A survey.** [PRIED](https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution) (Policy Research Institute for Equitable Development) interviewed about 5,300 households and businesses and scaled their answers up. Its study was published jointly with TransitionZero's.
 - **Trade data.** [Ember](https://ember-energy.org/data/china-solar-exports-data) converts the value of China's exports to Pakistan into capacity using average market prices per watt.
-- **Official records.** The [net-metering register](https://www.pv-magazine.com/2026/01/20/pakistans-installed-pv-capacity-estimated-above-27-gw/) counts only systems registered to sell power back to the grid.
+- **Official records.** The [net-metering register](https://www.pv-magazine.com/2025/08/06/pakistan-adds-1-2-gw-of-net-metering-capacity-in-h1/) counts only systems registered to sell power back to the grid.
 
 The satellite and survey estimates measure what has been installed, but only from samples. Trade data cover every recorded shipment, but count panels when they are shipped, not when they are installed.
 
@@ -80,14 +82,19 @@ The satellite and survey estimates measure what has been installed, but only fro
 ship = installed.find(d => d.as_of === "2025-06")
 tz = installed.find(d => d.source === "TransitionZero")
 pr = installed.find(d => d.source === "PRIED")
+nm = installed.find(d => d.source === "Official net-metering register")
 ourLabel = "This project"
+// Ember's monthly estimates summed over the same months as ours, so the two trade-data figures compare like with like
+emberSame = d3.sum(emberM.filter(d => d.period >= 202201 && d.period <= 202506), d => d.ember_gw)
 instRows = [
   {label: ourLabel, kind: "shipped", gw: ship.shipped_since_2022_gw_central,
    lo: ship.shipped_since_2022_gw_low, hi: ship.shipped_since_2022_gw_high,
    method: "China's export weights (UN Comtrade), shipped January 2022 to June 2025"},
-  ...installed.map(d => ({label: d.source === "Official net-metering register" ? "Net-metering register" : d.source,
-    kind: d.source === "Ember" ? "shipped" : "installed", gw: d.gw_central, lo: d.gw_low, hi: d.gw_high,
-    method: d.method}))
+  ...installed.map(d => d.source === "Ember"
+    ? {label: "Ember", kind: "shipped", gw: emberSame, lo: null, hi: null,
+       method: "China's export values (Chinese customs) at average prices per watt, shipped January 2022 to June 2025"}
+    : {label: d.source === "Official net-metering register" ? "Net-metering register" : d.source,
+       kind: "installed", gw: d.gw_central, lo: d.gw_low, hi: d.gw_high, method: d.method})
 ].sort((a, b) => d3.descending(a.gw, b.gw))
 html`<div class="chart-card">
 <div class="legend"><span><i class="s1"></i>Panels shipped from China</span><span><i class="s2"></i>Installed capacity (other methods)</span></div>
@@ -105,13 +112,12 @@ ${Plot.plot({
     Plot.tip(instRows, Plot.pointerY({y: "label", x: "gw",
       title: d => `${d.label}: ${fmt1(d.gw)} GW${d.lo != null && d.hi != null ? ` (range ${fmt1(d.lo)}–${fmt1(d.hi)})` : ""}\n${d.kind === "shipped" ? "Shipped" : "Installed"}. Method: ${d.method}`}))
   ]
-})}</div>`
+})}</div>
+<p class="chart-note">Dates: both trade-data figures cover panels shipped from China from January 2022 to June 2025, the end of Pakistan's 2024–25 financial year. Ember's is the sum of its monthly estimates for those months (its published figure of ${fmt0(installed.find(d => d.source === "Ember").gw_central)} GW also includes panels shipped since 2017). TransitionZero and PRIED published their estimates in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025; if they describe later in 2025, more panels had been shipped by then and the gap would be larger. The net-metering figure is for the end of June 2025, as reported by Renewables First. Lines show ranges where published.</p>`
 ```
-<p class="chart-note">Dates: Ember's figure covers all panels shipped from China up to June 2025, the end of Pakistan's 2024–25 financial year; this project's covers January 2022 to June 2025. TransitionZero and PRIED published their estimates in October 2025 without a precise reference date; <a href="https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/">Ember's comparison</a> groups them with June 2025; if they describe later in 2025, more panels had been shipped by then and the gap would be larger. The net-metering register is for September 2025. Lines show ranges where published.</p>
 
 ```{ojs}
 //| echo: false
-emberSame = d3.sum(emberM.filter(d => d.period >= 202201 && d.period <= 202506), d => d.ember_gw)
 html`<p>By June 2025, this project estimates about <strong>${fmt0(ship.shipped_since_2022_gw_central)} GW</strong> of panels (range ${fmt0(ship.shipped_since_2022_gw_low)}–${fmt0(ship.shipped_since_2022_gw_high)} GW) had been shipped from China to Pakistan since January 2022. That is ${fmt0(pr.gap_gw_central)} GW more than the survey finds installed and ${fmt0(tz.gap_gw_central)} GW more than the satellite estimate, or ${fmt0(Math.min(pr.gap_gw_low, tz.gap_gw_low))}–${fmt0(Math.max(pr.gap_gw_high, tz.gap_gw_high))} GW allowing for the ranges on both sides. The installed estimates also include panels bought before 2022, a further ${fmt0(ship.shipped_before_2022_gw_ember)} GW in 2017–2021 according to Ember's data, so the full gap is larger still. Our figure is also about ${d3.format(".0%")(ship.shipped_since_2022_gw_central / emberSame - 1)} above Ember's for the same period (${fmt0(ship.shipped_since_2022_gw_central)} GW against ${fmt0(emberSame)} GW).</p>`
 ```
 

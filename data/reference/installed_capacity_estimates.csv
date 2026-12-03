@@ -1,5 +1,5 @@
 source,method,uses_trade_data,as_of,gw_low,gw_central,gw_high,scope,url
-Official net-metering register,"Systems registered for net metering with distribution companies",no,2025-09,,6.8,,"Net-metered systems only",https://www.pv-magazine.com/2026/01/20/pakistans-installed-pv-capacity-estimated-above-27-gw
+Official net-metering register,"Systems registered for net metering with distribution companies, as compiled by Renewables First",no,2025-06,,6.1,,"Net-metered systems only",https://www.pv-magazine.com/2025/08/06/pakistan-adds-1-2-gw-of-net-metering-capacity-in-h1/
 TransitionZero,"High-resolution satellite imagery of sample areas, scaled to the whole country",no,2025-06,22.57,27.5,32.49,"Distributed solar",https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution
 PRIED,"Survey of about 5,300 households and businesses, scaled to the whole country",no,2025-06,,33,,"Distributed solar",https://www.transitionzero.org/shedding-light-on-pakistans-distributed-solar-revolution
 Ember,"Cumulative solar panel exports from China (customs data); described as an upper bound",yes,2025-06,,47,,"All panels shipped from China",https://ember-energy.org/latest-insights/the-solarisation-of-pakistans-energy-economy/

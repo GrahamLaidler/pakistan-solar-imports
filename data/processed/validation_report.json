@@ -277,7 +277,7 @@
  {
   "check": "installed_comparison",
   "severity": "info",
-  "message": "Official net-metering register (2025-09): panels shipped since 2022 exceed this installed estimate by 35.7-45.2 GW"
+  "message": "Official net-metering register (2025-06): panels shipped since 2022 exceed this installed estimate by 33.2-42.0 GW"
  },
  {
   "check": "installed_comparison",
