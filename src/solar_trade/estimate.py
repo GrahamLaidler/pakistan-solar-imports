@@ -507,4 +507,5 @@ def shipping_lag(df: pd.DataFrame, max_lag: int = 3, start: str = "202207") -> p
         rows.append({"lag_months": k, "n_months": len(pair),
                      "correlation": pair["cn"].corr(pair["pk"]) if len(pair) > 2 else float("nan"),
                      "correlation_of_changes": changes["cn"].corr(changes["pk"]) if len(changes) > 2 else float("nan")})
-    return pd.DataFrame(rows)
+    # Rounded so that floating-point differences between machines don't show up as data changes
+    return pd.DataFrame(rows).round({"correlation": 6, "correlation_of_changes": 6})
